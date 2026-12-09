@@ -1,0 +1,21 @@
+=== Ejercicio 1: medicina ===
+Datos: P(E) = 0.02, P(+|E) = 0.98, P(+|¬E) = 0.08
+P(+) = 0.98 × 0.02 + 0.08 × 0.98 = 0.0980
+P(E|+) = 0.0196 / 0.0980 = 0.2000
+Con un segundo positivo: P(E|+,+) = 0.7538
+Con un resultado negativo: P(E|-) = 0.00044
+
+=== Ejercicio 2: ingeniería ===
+   P(línea)  P(D|línea)  P(D|línea) P(línea)  P(línea|D)
+A       0.5        0.01                0.005      0.2632
+B       0.3        0.02                0.006      0.3158
+C       0.2        0.04                0.008      0.4211
+P(D) = 0.0190;  suma de P(línea|D) = 1.0000
+
+=== Comparación: cambio de la previa a la posterior ===
+Medicina:   P(E) = 0.020 -> P(E|+) = 0.200   (×10.0)
+Ingeniería: P(A) = 0.50 -> P(A|D) = 0.263   (×0.53)
+Ingeniería: P(B) = 0.30 -> P(B|D) = 0.316   (×1.05)
+Ingeniería: P(C) = 0.20 -> P(C|D) = 0.421   (×2.11)
+
+Simulación (5,000,000 casos): P(E|+) = 0.1998 (teórica 0.2000);  P(A|D), P(B|D), P(C|D) = [0.26   0.3189 0.4211]

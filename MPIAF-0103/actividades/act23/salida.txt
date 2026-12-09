@@ -1,0 +1,28 @@
+=== Ejercicio 1: cuadro de doble entrada ===
+         Positivo  Negativo  Total
+Enferma        90        10    100
+Sana           45       855    900
+Total         135       865   1000
+
+P(E) = 0.1000   P(+) = 0.1350   P(E ∩ +) = 0.0900
+P(+|E)  = 0.9000   (sensibilidad: de los enfermos, ¿cuántos dan positivo?)
+P(E|+)  = 0.6667   (de los positivos, ¿cuántos están enfermos?)
+P(+|¬E) = 0.0500   (falsos positivos)
+P(E|-)  = 0.0116   (enfermo aun con prueba negativa)
+
+Si E y + fueran independientes: P(E) P(+) = 0.0135  (real: 0.0900)
+P(E|+) = 0.6667 frente a P(E) = 0.1000: el resultado de la prueba cambia la probabilidad
+
+=== Ejercicio 2: diagrama de árbol ===
+Probabilidades conjuntas (producto de las ramas del árbol):
+   Falla  No falla
+A  0.021     0.679
+B  0.024     0.276
+
+P(Falla) = 0.0450   (suma de las ramas que terminan en falla)
+P(A|Falla) = 0.4667   [P(A) = 0.70, P(Falla|A) = 0.03]
+P(B|Falla) = 0.5333   [P(B) = 0.30, P(Falla|B) = 0.08]
+
+=== Simulación (1,000,000 repeticiones) ===
+P(E|+) simulada = 0.6645   (teórica: 0.6667)
+P(A|Falla) simulada = 0.4696   (teórica: 0.4667)

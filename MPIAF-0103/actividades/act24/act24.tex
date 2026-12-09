@@ -1,0 +1,436 @@
+%% =======================================================
+%% Actividad 24: Aplicando el razonamiento bayesiano
+%%
+%% Compilar desde actividades/: ./compilar.sh act24
+%% Las figuras de img/ se generan con: python act24.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.1 Componentes del Teorema de Bayes y su Interpretación Práctica \\ Actividad 24 - Aplicando el razonamiento bayesiano}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+El Teorema de Bayes permite actualizar la probabilidad de una hipótesis a partir de nueva evidencia: combina el conocimiento previo con lo observado para obtener una probabilidad posterior más informada \parencite{tecnm2026_tema41}. Es una herramienta para decidir bajo incertidumbre, y por eso se usa en diagnóstico médico, detección de fallas, análisis de riesgo financiero y clasificación en aprendizaje automático \parencite{tecnm2026_tema41}.
+
+En esta actividad se aplica el teorema a un caso práctico de detección de fraude. Se identifican sus elementos (hipótesis, evidencia, probabilidades previas y posteriores), se realiza el cálculo paso a paso a mano y en Python, y se analiza el resultado. Como extensión, se estudia qué tanto depende la respuesta de la probabilidad previa y cómo cambia la creencia cuando llegan alertas sucesivas.
+
+\section{Marco conceptual}
+
+\subsection{Teorema de Bayes}
+
+Para una hipótesis $H$ y una evidencia $E$, el Teorema de Bayes establece \parencite{tecnm2026_tema41,tecnm2026_documento_fuente}:
+\begin{equation}
+    P(H \mid E) = \frac{P(E \mid H)\,P(H)}{P(E)},
+    \label{eq:bayes}
+\end{equation}
+donde cada término tiene un papel distinto \parencite{tecnm2026_tema41,tecnm2026_documento_fuente}:
+
+\begin{itemize}
+    \item $P(H)$ es la \textbf{probabilidad previa} (\textit{prior}): lo que se cree de la hipótesis antes de observar la evidencia, a partir de experiencia, expertos o estadísticas históricas.
+    \item $P(E \mid H)$ es la \textbf{verosimilitud}: qué tan probable es observar la evidencia si la hipótesis es verdadera. No es la probabilidad de la hipótesis, sino de los datos bajo esa hipótesis.
+    \item $P(E)$ es la \textbf{evidencia} o probabilidad marginal: considera todas las formas en que puede aparecer la evidencia y funciona como factor de normalización.
+    \item $P(H \mid E)$ es la \textbf{probabilidad posterior}: la probabilidad de la hipótesis ya actualizada con la evidencia.
+\end{itemize}
+
+Cuando solo hay una hipótesis y su complemento $\neg H$, la evidencia se calcula con la regla de la probabilidad total \parencite{tecnm2026_tema41}:
+\begin{equation}
+    P(E) = P(E \mid H)\,P(H) + P(E \mid \neg H)\,P(\neg H).
+    \label{eq:total}
+\end{equation}
+
+Cada nueva posterior puede usarse como la previa del siguiente ciclo de análisis, de modo que el modelo aprende de manera progresiva conforme llegan datos \parencite{tecnm2026_tema41}.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} A partir de un caso práctico de detección de fraude, identificar los elementos del Teorema de Bayes y realizar el cálculo paso a paso, justificando cada paso y analizando el resultado \parencite{tecnm2026_tema41}.
+
+\textbf{Caso (datos hipotéticos).} Un banco usa un sistema que genera una alerta cuando una transacción con tarjeta parece sospechosa. Se sabe que el 0.2\,\% de las transacciones son fraudulentas. El sistema genera alerta en el 95\,\% de las transacciones fraudulentas, pero también en el 3\,\% de las legítimas. Una transacción cualquiera genera una alerta. \textbf{¿Cuál es la probabilidad de que sea un fraude?}
+
+Los entregables son el desarrollo ordenado de la solución, con justificación y análisis, y el script \texttt{act24.py}. Se usó Python en lugar de la calculadora o Excel porque permite repetir el cálculo con otros valores de forma inmediata.
+
+\section{Desarrollo}
+
+La función \texttt{bayes()} del Código~\ref{cod:funcion} calcula los productos del numerador, la evidencia con la ecuación~\eqref{eq:total} y la posterior con la ecuación~\eqref{eq:bayes}. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/PENDIENTE-act24}
+\end{center}
+
+\begin{codigo}[label=cod:funcion]{Importaciones y función \texttt{bayes()}}
+# =============================================================================
+# Actividad 24: Aplicando el razonamiento bayesiano
+# Tema 4.1 (subtema 2): Teorema de Bayes aplicado a la detección de fraude
+# Ejecutar: python act24.py   (figuras en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+pd.set_option('display.width', 120)
+SEMILLA = 42
+
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+CARPETA_IMG = os.path.join(BASE, 'img')
+os.makedirs(CARPETA_IMG, exist_ok=True)
+
+
+def guardar(nombre):
+    """Guarda la figura actual en la carpeta img/ y la muestra si se ejecuta en un notebook."""
+    plt.tight_layout()
+    plt.savefig(os.path.join(CARPETA_IMG, nombre), dpi=150)
+    if EN_NOTEBOOK:
+        plt.show()
+    plt.close()
+
+
+def bayes(previa, verosimilitud, falsa_alarma):
+    """Teorema de Bayes con una hipótesis H (fraude) y su complemento.
+    previa = P(H), verosimilitud = P(E|H), falsa_alarma = P(E|¬H).
+    Devuelve los pasos del cálculo: evidencia P(E) y posterior P(H|E)."""
+    conjunta_h = verosimilitud * previa              # P(E|H) P(H)
+    conjunta_nh = falsa_alarma * (1 - previa)        # P(E|¬H) P(¬H)
+    evidencia = conjunta_h + conjunta_nh             # P(E), probabilidad total
+    posterior = conjunta_h / evidencia               # P(H|E)
+    return {'P(E|H)P(H)': conjunta_h, 'P(E|¬H)P(¬H)': conjunta_nh,
+            'P(E)': evidencia, 'P(H|E)': posterior}
+
+\end{codigo}
+
+\subsection{Paso 1: identificar los elementos}
+
+La Tabla~\ref{tab:elementos} asigna cada dato del problema a su papel en el teorema.
+
+\begin{table}[H]
+\centering
+\caption{Elementos del Teorema de Bayes en el caso de fraude.}
+\label{tab:elementos}
+\begin{tabular}{p{4.1cm}p{5.6cm}c}
+\hline
+\textbf{Elemento} & \textbf{En este caso} & \textbf{Valor} \\
+\hline
+Hipótesis $H$ & La transacción es fraudulenta & \\
+Evidencia $E$ & El sistema genera una alerta & \\
+Previa $P(H)$ & Proporción de fraudes & 0.002 \\
+Complemento $P(\neg H)$ & Proporción de transacciones legítimas & 0.998 \\
+Verosimilitud $P(E \mid H)$ & Alerta dado que es fraude & 0.95 \\
+$P(E \mid \neg H)$ & Alerta dado que es legítima & 0.03 \\
+Posterior $P(H \mid E)$ & Lo que se quiere calcular & ? \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Pasos 2 a 4: cálculo}
+
+\textbf{Paso 2: numeradores.} Se multiplica cada verosimilitud por su previa. Esto da la probabilidad de que ocurra a la vez la hipótesis y la evidencia:
+\begin{align*}
+P(E \mid H)\,P(H) &= 0.95 \times 0.002 = 0.00190, \\
+P(E \mid \neg H)\,P(\neg H) &= 0.03 \times 0.998 = 0.02994.
+\end{align*}
+
+\textbf{Paso 3: evidencia.} La probabilidad total de una alerta es la suma de las dos formas en que puede ocurrir, ecuación~\eqref{eq:total}:
+\[
+P(E) = 0.00190 + 0.02994 = 0.03184.
+\]
+
+\textbf{Paso 4: posterior.} Se aplica la ecuación~\eqref{eq:bayes}:
+\[
+P(H \mid E) = \frac{0.00190}{0.03184} = 0.0597.
+\]
+
+\subsection{Extensiones}
+
+El código siguiente verifica el cálculo con frecuencias naturales (100\,000 transacciones), calcula la posterior para distintas probabilidades previas, aplica el teorema de forma sucesiva con varias alertas, y comprueba el resultado con una simulación de cinco millones de transacciones.
+
+\begin{codigo}[label=cod:calculo]{Cálculo paso a paso, sensibilidad, alertas sucesivas y simulación}
+# ---- Paso 1: identificar los elementos del teorema ---------------------------
+# H: la transacción es fraudulenta.   E: el sistema genera una alerta.
+P_FRAUDE = 0.002        # probabilidad previa P(H): 0.2 % de las transacciones son fraude
+P_ALERTA_FRAUDE = 0.95  # verosimilitud P(E|H): el sistema alerta el 95 % de los fraudes
+P_ALERTA_LEGIT = 0.03   # P(E|¬H): alerta falsa en el 3 % de las transacciones legítimas
+
+# ---- Pasos 2 a 4: cálculo paso a paso ---------------------------------------
+paso = bayes(P_FRAUDE, P_ALERTA_FRAUDE, P_ALERTA_LEGIT)
+print("=== Cálculo paso a paso ===")
+print(f"Paso 1  P(H) = {P_FRAUDE},  P(¬H) = {1 - P_FRAUDE},  P(E|H) = {P_ALERTA_FRAUDE},  P(E|¬H) = {P_ALERTA_LEGIT}")
+print(f"Paso 2  P(E|H) P(H)   = {P_ALERTA_FRAUDE} × {P_FRAUDE} = {paso['P(E|H)P(H)']:.5f}")
+print(f"        P(E|¬H) P(¬H) = {P_ALERTA_LEGIT} × {1 - P_FRAUDE} = {paso['P(E|¬H)P(¬H)']:.5f}")
+print(f"Paso 3  P(E) = {paso['P(E|H)P(H)']:.5f} + {paso['P(E|¬H)P(¬H)']:.5f} = {paso['P(E)']:.5f}")
+print(f"Paso 4  P(H|E) = {paso['P(E|H)P(H)']:.5f} / {paso['P(E)']:.5f} = {paso['P(H|E)']:.4f}  ({paso['P(H|E)']:.2%})")
+
+# Comprobación con frecuencias naturales: 100 000 transacciones
+N = 100_000
+fraudes = N * P_FRAUDE
+detectados = fraudes * P_ALERTA_FRAUDE
+falsas = (N - fraudes) * P_ALERTA_LEGIT
+print(f"\nCon {N:,} transacciones: {fraudes:.0f} fraudes, {detectados:.0f} detectados, "
+      f"{falsas:.0f} alertas falsas")
+print(f"De {detectados + falsas:.0f} alertas, {detectados:.0f} son fraude: {detectados / (detectados + falsas):.4f}")
+
+# ---- Sensibilidad a la probabilidad previa ------------------------------------
+previas = [0.0005, 0.001, 0.002, 0.005, 0.01, 0.05, 0.10]
+tabla = pd.DataFrame({'P(H)': previas,
+                      'P(H|E)': [bayes(p, P_ALERTA_FRAUDE, P_ALERTA_LEGIT)['P(H|E)'] for p in previas]})
+tabla['Aumento'] = tabla['P(H|E)'] / tabla['P(H)']
+print("\n=== Sensibilidad a la probabilidad previa ===")
+print(tabla.round(4).to_string(index=False))
+
+# ---- Actualización con alertas sucesivas ---------------------------------------
+# La posterior de una alerta es la previa de la siguiente (se supone que las alertas son
+# independientes entre sí dado que la transacción es o no fraude).
+creencia = [P_FRAUDE]
+for _ in range(3):
+    creencia.append(bayes(creencia[-1], P_ALERTA_FRAUDE, P_ALERTA_LEGIT)['P(H|E)'])
+print("\n=== Alertas sucesivas ===")
+for k, p in enumerate(creencia):
+    print(f"Después de {k} alerta(s): P(fraude) = {p:.4f}")
+
+# ---- Verificación por simulación -----------------------------------------------
+rng = np.random.default_rng(SEMILLA)
+n = 5_000_000
+fraude = rng.random(n) < P_FRAUDE
+alerta = np.where(fraude, rng.random(n) < P_ALERTA_FRAUDE, rng.random(n) < P_ALERTA_LEGIT)
+print(f"\nSimulación ({n:,} transacciones): P(H|E) = {fraude[alerta].mean():.4f}  "
+      f"(teórica: {paso['P(H|E)']:.4f})")
+\end{codigo}
+
+La Figura~\ref{fig:sens} y la Figura~\ref{fig:alertas} se generan con el siguiente código:
+
+\begin{codigo}[label=cod:figuras]{Figuras del análisis}
+# ---- Figuras --------------------------------------------------------------------
+x = np.linspace(0.0005, 0.20, 400)
+y = [bayes(p, P_ALERTA_FRAUDE, P_ALERTA_LEGIT)['P(H|E)'] for p in x]
+plt.figure(figsize=(6.2, 3.8))
+plt.plot(x * 100, np.array(y) * 100, color='#0550AE', lw=2)
+plt.scatter([P_FRAUDE * 100], [paso['P(H|E)'] * 100], color='#CF222E', zorder=3)
+plt.annotate(f"Caso del reporte: {paso['P(H|E)']:.1%}", (P_FRAUDE * 100, paso['P(H|E)'] * 100),
+             xytext=(4, 28), arrowprops=dict(arrowstyle='->'))
+plt.xlabel('Probabilidad previa de fraude P(H) (%)')
+plt.ylabel('Probabilidad posterior P(H|E) (%)')
+plt.title('Efecto de la probabilidad previa en la posterior')
+plt.grid(alpha=0.3)
+guardar('sensibilidad.png')
+
+plt.figure(figsize=(6.2, 3.8))
+etiquetas = ['Previa', '1 alerta', '2 alertas', '3 alertas']
+barras = plt.bar(etiquetas, np.array(creencia) * 100, color=['#8C959F', '#0550AE', '#0550AE', '#0550AE'])
+for b, v in zip(barras, creencia):
+    plt.text(b.get_x() + b.get_width() / 2, v * 100 + 1.5, f'{v:.1%}', ha='center')
+plt.ylabel('Probabilidad de fraude (%)')
+plt.ylim(0, 110)
+plt.title('Actualización de la creencia con alertas sucesivas')
+plt.grid(axis='y', alpha=0.3)
+guardar('alertas.png')
+\end{codigo}
+
+\section{Resultados}
+
+\begin{consola}[label=out:todo]{Ejecución de \texttt{act24.py}}
+=== Cálculo paso a paso ===
+Paso 1  P(H) = 0.002,  P(¬H) = 0.998,  P(E|H) = 0.95,  P(E|¬H) = 0.03
+Paso 2  P(E|H) P(H)   = 0.95 × 0.002 = 0.00190
+        P(E|¬H) P(¬H) = 0.03 × 0.998 = 0.02994
+Paso 3  P(E) = 0.00190 + 0.02994 = 0.03184
+Paso 4  P(H|E) = 0.00190 / 0.03184 = 0.0597  (5.97%)
+
+Con 100,000 transacciones: 200 fraudes, 190 detectados, 2994 alertas falsas
+De 3184 alertas, 190 son fraude: 0.0597
+
+=== Sensibilidad a la probabilidad previa ===
+  P(H)  P(H|E)  Aumento
+0.0005  0.0156  31.1884
+0.0010  0.0307  30.7245
+0.0020  0.0597  29.8367
+0.0050  0.1373  27.4566
+0.0100  0.2423  24.2347
+0.0500  0.6250  12.5000
+0.1000  0.7787   7.7869
+
+=== Alertas sucesivas ===
+Después de 0 alerta(s): P(fraude) = 0.0020
+Después de 1 alerta(s): P(fraude) = 0.0597
+Después de 2 alerta(s): P(fraude) = 0.6677
+Después de 3 alerta(s): P(fraude) = 0.9845
+
+Simulación (5,000,000 transacciones): P(H|E) = 0.0601  (teórica: 0.0597)
+\end{consola}
+
+\subsection{Resultado y su interpretación}
+
+La probabilidad de que una transacción con alerta sea realmente un fraude es \textbf{5.97\,\%}. Es un valor bajo para un sistema que detecta el 95\,\% de los fraudes. La explicación está en la previa y en la evidencia. El fraude es raro (0.2\,\%), así que de 100\,000 transacciones solo 200 son fraudes y el sistema detecta 190. En cambio, el 3\,\% de las 99\,800 legítimas, es decir, 2\,994, genera una alerta falsa. De las 3\,184 alertas, solo 190 son fraudes, y $190/3184 = 0.0597$. La sensibilidad del sistema, $P(E \mid H)$, responde una pregunta distinta de la que interesa, $P(H \mid E)$, y confundirlas lleva a sobreestimar el riesgo de una alerta aislada.
+
+Aun así, la evidencia sí es informativa: la probabilidad de fraude pasó de 0.2\,\% a 5.97\,\%, casi 30 veces más. La alerta no confirma el fraude, pero justifica revisar la transacción.
+
+\subsection{Sensibilidad a la probabilidad previa}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{img/sensibilidad.png}
+\caption{Probabilidad posterior de fraude en función de la probabilidad previa, con el mismo sistema de alertas.}
+\label{fig:sens}
+\end{figure}
+
+La misma alerta significa cosas muy distintas según la tasa base de fraude. Si el fraude fuera del 0.05\,\%, la posterior sería 1.6\,\%; si fuera del 5\,\%, sería 62.5\,\%. El sistema es idéntico en los tres casos, y lo único que cambia es la previa. Por eso es importante estimar bien la probabilidad previa y no ignorarla.
+
+\subsection{Alertas sucesivas}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{img/alertas.png}
+\caption{Probabilidad de fraude después de 0, 1, 2 y 3 alertas independientes.}
+\label{fig:alertas}
+\end{figure}
+
+Si una segunda alerta independiente apareciera sobre la misma transacción, la posterior de 5.97\,\% se usaría como nueva previa, y la probabilidad subiría a 66.8\,\%. Con una tercera alerta sería 98.4\,\%. Esto ilustra el ciclo de aprendizaje del razonamiento bayesiano, en el que la posterior de un paso es la previa del siguiente \parencite{tecnm2026_tema41}. El supuesto de independencia entre alertas puede no cumplirse en la práctica, por ejemplo si dos alertas se activan por el mismo motivo, y en ese caso el aumento sería menor.
+
+\subsection{Verificación}
+
+La simulación de cinco millones de transacciones dio 0.0601, muy cercana al valor teórico de 0.0597, la diferencia esperable por variación aleatoria.
+
+\section{Conclusiones}
+
+El cálculo bayesiano paso a paso (productos, evidencia y posterior) mostró que una alerta de un sistema con 95\,\% de sensibilidad implica solo 5.97\,\% de probabilidad de fraude, porque el fraude es poco frecuente y las alertas falsas de las transacciones legítimas son mucho más numerosas que las verdaderas. El resultado es coherente con la evidencia: la alerta aumenta unas 30 veces la sospecha, pero no basta para concluir que hay un fraude. Las extensiones muestran que la conclusión depende de la probabilidad previa, y que la evidencia adicional puede acumularse actualizando la creencia con cada observación. En la práctica, esto sugiere usar las alertas para priorizar revisiones y no para bloquear transacciones de forma automática.
+
+\referencias
+
+\end{document}

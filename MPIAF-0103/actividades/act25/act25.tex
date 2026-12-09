@@ -1,0 +1,267 @@
+%% =======================================================
+%% Actividad 25: Visualización de los componentes
+%%
+%% Compilar desde actividades/: ./compilar.sh act25
+%% Las figuras de img/ se generan con: python act25.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.1 Componentes del Teorema de Bayes y su Interpretación Práctica \\ Actividad 25 - Visualización de los componentes}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+El Teorema de Bayes combina cuatro elementos: la probabilidad previa, la verosimilitud, la evidencia y la probabilidad posterior. Juntos describen cómo se actualiza el conocimiento cuando aparece nueva información, un proceso que el tema 4.1 resume como un ciclo de razonamiento: conocimiento previo, nueva evidencia y actualización de creencias \parencite{tecnm2026_tema41}.
+
+En esta actividad se representa ese proceso de forma visual. Se elaboran dos diagramas: un mapa conceptual que relaciona los cuatro elementos y su función en la inferencia (Figura~\ref{fig:mapa}), y un diagrama de ejemplo que sigue los mismos elementos con números concretos (Figura~\ref{fig:ejemplo}). Los diagramas se dibujaron con \TeX{} (TikZ), una de las herramientas gráficas libres que admite la actividad, para que queden como gráficos vectoriales integrados al reporte.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Elaborar un mapa conceptual o infografía que relacione los elementos del Teorema de Bayes (probabilidad previa, verosimilitud, evidencia y probabilidad posterior), destacando su función en el proceso de inferencia \parencite{tecnm2026_tema41}.
+
+\textbf{Producto esperado:} Un diagrama explicativo con conexiones lógicas claras y ejemplos representativos. Se entrega este reporte, que contiene el mapa conceptual, un diagrama con un ejemplo numérico y una tabla con ejemplos de tres campos de aplicación.
+
+\section{Mapa conceptual}
+
+La Figura~\ref{fig:mapa} muestra el teorema como una relación entre los cuatro elementos. Los tres de arriba son los datos del problema y el de abajo es el resultado. La probabilidad previa y la verosimilitud multiplican, la evidencia divide, y el resultado es la probabilidad posterior. Después, esa posterior puede volver a usarse como la previa de una nueva observación (flecha punteada).
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  caja/.style={draw, rounded corners=5pt, thick, align=left, text width=4.5cm, minimum height=3.7cm, inner sep=6pt, font=\footnotesize\sffamily},
+  previa/.style={caja, draw=blue!60!black, fill=blue!8},
+  vero/.style={caja, draw=green!45!black, fill=green!8},
+  evid/.style={caja, draw=orange!70!black, fill=orange!12},
+  post/.style={caja, draw=red!60!black, fill=red!7, text width=7.5cm, minimum height=2.6cm},
+  flecha/.style={-latex, very thick},
+  et/.style={fill=white, inner sep=2pt, font=\large}]
+\node[draw, rounded corners=5pt, very thick, fill=gray!10, inner sep=8pt, font=\Large] (f) at (0, 6.2)
+  {$P(H \mid E) = \dfrac{P(E \mid H)\;P(H)}{P(E)}$};
+\node[previa] (p) at (-5.3, 2.6) {\textbf{Probabilidad previa}\ \ $P(H)$\\[2pt]
+  \textit{¿Qué creo antes de ver los datos?}\\[2pt]
+  Conocimiento inicial: experiencia, expertos o estadísticas históricas.\\[2pt]
+  \textbf{Ejemplo:} el 20\,\% de los correos son spam.};
+\node[vero] (v) at (0, 2.6) {\textbf{Verosimilitud}\ \ $P(E \mid H)$\\[2pt]
+  \textit{Si la hipótesis fuera cierta, ¿qué tan probable es esta evidencia?}\\[2pt]
+  Conecta los datos con la hipótesis.\\[2pt]
+  \textbf{Ejemplo:} el 70\,\% del spam contiene ``gratis''.};
+\node[evid] (e) at (5.3, 2.6) {\textbf{Evidencia}\ \ $P(E)$\\[2pt]
+  \textit{¿Qué tan probable es la evidencia por todas las causas posibles?}\\[2pt]
+  Normaliza el resultado.\\[2pt]
+  \textbf{Ejemplo:} $0.7 \times 0.2 + 0.1 \times 0.8 = 0.22$.};
+\node[post] (r) at (0, -2.6) {\textbf{Probabilidad posterior}\ \ $P(H \mid E)$\\[2pt]
+  \textit{¿Cuánto creo ahora en la hipótesis, tras ver la evidencia?}\\[2pt]
+  Creencia actualizada, base para decidir o clasificar.\\[2pt]
+  \textbf{Ejemplo:} un correo con ``gratis'' es spam con probabilidad $0.14/0.22 = 0.636$.};
+\draw[flecha, blue!60!black] (p.south) to[out=-90, in=180] node[et, pos=0.45] {$\times$} (r.west);
+\draw[flecha, green!45!black] (v.south) -- node[et, pos=0.4] {$\times$} (r.north);
+\draw[flecha, orange!70!black] (e.south) to[out=-90, in=0] node[et, pos=0.45] {$\div$} (r.east);
+\draw[-latex, very thick, dashed, red!60!black] ([xshift=1cm]r.south west) -- ++(0, -0.8) -| (-8.1, 2.6) -- (p.west);
+\node[font=\footnotesize\sffamily, text=red!60!black] at (-5.2, -5.5) {la posterior pasa a ser la nueva previa};
+\end{tikzpicture}}
+\caption{Mapa conceptual de los elementos del Teorema de Bayes y su función en la inferencia. Definiciones según \textcite{tecnm2026_tema41}; el ejemplo de spam es del mismo documento.}
+\label{fig:mapa}
+\end{figure}
+
+\subsection{Cómo se conectan los elementos}
+
+\begin{itemize}
+    \item \textbf{Previa $\rightarrow$ posterior.} La previa es el punto de partida. Si es muy pequeña, se necesita evidencia muy fuerte para que la posterior sea grande; el tema lo expresa diciendo que una creencia previa firme exige gran peso de la evidencia nueva para modificarse \parencite{tecnm2026_tema41}.
+    \item \textbf{Verosimilitud $\rightarrow$ posterior.} Mide cuánto apoyan los datos a la hipótesis. No es una probabilidad de la hipótesis, sino de los datos si la hipótesis fuera cierta \parencite{tecnm2026_documento_fuente}.
+    \item \textbf{Evidencia $\rightarrow$ posterior.} Es la suma ponderada de todas las formas en que puede ocurrir la evidencia, y su función es normalizar: hace que las posteriores de todas las hipótesis posibles sumen 1 \parencite{tecnm2026_tema41}. En el ejemplo, $P(\text{spam} \mid \text{``gratis''}) + P(\text{legítimo} \mid \text{``gratis''}) = 0.636 + 0.364 = 1$.
+    \item \textbf{Posterior $\rightarrow$ previa.} Cada observación genera una posterior que puede convertirse en la previa del siguiente ciclo, de modo que el modelo aprende de forma progresiva \parencite{tecnm2026_tema41}.
+\end{itemize}
+
+Una observación sobre la evidencia: el documento del tema escribe la probabilidad marginal como $P(B)=\sum_i P(B \mid A_i)\,P(B)$ \parencite{tecnm2026_tema41}, pero el último factor debe ser $P(A_i)$, como se usa en los ejemplos del propio documento. Aquí se emplea la forma correcta, $P(E)=\sum_i P(E \mid H_i)\,P(H_i)$.
+
+\section{Ejemplo representativo}
+
+La Figura~\ref{fig:ejemplo} sigue el ejemplo de spam del tema con 1000 correos \parencite{tecnm2026_tema41}. Cada fracción del diagrama es uno de los elementos del teorema, con el mismo color que en el mapa conceptual.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{0.8\textwidth}{!}{%
+\begin{tikzpicture}[
+  n/.style={draw, rounded corners=4pt, thick, align=center, font=\small\sffamily, inner sep=5pt, minimum width=3.2cm},
+  flecha/.style={-latex, thick},
+  et/.style={fill=white, inner sep=2pt, font=\scriptsize\sffamily, align=center}]
+\node[n, fill=gray!10] (t) at (0, 0) {1000 correos};
+\node[n] (s) at (-4.2, -1.9) {200 spam};
+\node[n] (l) at (4.2, -1.9) {800 legítimos};
+\node[n] (sw) at (-4.2, -4.0) {140 con ``gratis''};
+\node[n] (lw) at (4.2, -4.0) {80 con ``gratis''};
+\node[n, draw=orange!70!black, fill=orange!12] (w) at (0, -5.8) {220 correos con ``gratis''};
+\node[n, draw=red!60!black, fill=red!7, very thick] (r) at (0, -7.5) {Spam entre los que tienen ``gratis'': \\ $140/220 = 0.636$};
+\draw[flecha, blue!60!black] (t) -- node[et, text=blue!60!black] {previa\\$P(S) = 200/1000 = 0.2$} (s);
+\draw[flecha] (t) -- node[et] {$P(\neg S) = 0.8$} (l);
+\draw[flecha, green!45!black] (s) -- node[et, text=green!45!black] {verosimilitud\\$P(W \mid S) = 140/200 = 0.7$} (sw);
+\draw[flecha, green!45!black] (l) -- node[et, text=green!45!black] {$P(W \mid \neg S) = 80/800 = 0.1$} (lw);
+\draw[flecha, orange!70!black] (sw) -- (w);
+\draw[flecha, orange!70!black] (lw) -- node[et, text=orange!70!black, pos=0.55] {evidencia\\$P(W) = 220/1000 = 0.22$} (w);
+\draw[flecha, red!60!black] (w) -- node[et, text=red!60!black] {posterior} (r);
+\end{tikzpicture}}
+\caption{Ejemplo de spam con frecuencias. Los colores corresponden a los de la Figura~\ref{fig:mapa}. Datos del ejemplo de \textcite{tecnm2026_tema41}.}
+\label{fig:ejemplo}
+\end{figure}
+
+\section{Elementos en distintos campos}
+
+La Tabla~\ref{tab:campos} muestra que los cuatro elementos tienen la misma función en cualquier campo, y solo cambian las magnitudes concretas. Los ejemplos son los que el tema presenta para medicina, ingeniería y aprendizaje automático \parencite{tecnm2026_tema41}.
+
+\begin{table}[H]
+\centering
+\caption{Los cuatro elementos del teorema en tres campos de aplicación.}
+\label{tab:campos}
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{p{2.5cm}p{4cm}p{4.1cm}p{3.9cm}}
+\hline
+\textbf{Elemento} & \textbf{Medicina} & \textbf{Ingeniería} & \textbf{Aprendizaje automático} \\
+\hline
+Previa $P(H)$ & Prevalencia de la enfermedad en la población. & Tasa de fallas estimada de una máquina. & Proporción de correos que son spam. \\
+Verosimilitud $P(E \mid H)$ & Probabilidad de un positivo si el paciente está enfermo. & Probabilidad de observar un comportamiento anómalo si hay falla. & Probabilidad de que un spam contenga la palabra. \\
+Evidencia $P(E)$ & Probabilidad total de un resultado positivo (enfermos y sanos). & Probabilidad total del comportamiento anómalo. & Probabilidad total de que llegue un correo con la palabra. \\
+Posterior $P(H \mid E)$ & Probabilidad de estar enfermo tras un positivo. & Probabilidad ajustada de falla tras la anomalía. & Probabilidad de que el correo sea spam dada la palabra. \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Conclusiones}
+
+El Teorema de Bayes se entiende mejor como un flujo que como una fórmula: la previa y la verosimilitud aportan el conocimiento y los datos, la evidencia los normaliza y la posterior es la creencia actualizada, que a su vez puede ser la previa del siguiente ciclo. Al representarlo visualmente, queda claro por qué la misma evidencia produce resultados distintos con previas distintas, y por qué la posterior de las hipótesis suma 1. El ejemplo de spam muestra que cada elemento corresponde a una fracción de los casos, lo que ayuda a interpretar el teorema sin recurrir solo a la fórmula. La tabla comparativa confirma que el mismo esquema sirve en medicina, ingeniería y aprendizaje automático.
+
+\referencias
+
+\end{document}

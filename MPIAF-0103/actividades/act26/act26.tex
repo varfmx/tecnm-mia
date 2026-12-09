@@ -1,0 +1,407 @@
+%% =======================================================
+%% Actividad 26: Aplicaciones prácticas interdisciplinares
+%%
+%% Compilar desde actividades/: ./compilar.sh act26
+%% Las figuras de img/ se generan con: python act26.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.1 Componentes del Teorema de Bayes y su Interpretación Práctica \\ Actividad 26 - Aplicaciones prácticas interdisciplinares}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+El Teorema de Bayes se aplica en campos muy distintos: en medicina para evaluar la probabilidad de una enfermedad a partir de un resultado de laboratorio, y en ingeniería para detectar fallas o controlar la calidad de un proceso \parencite{tecnm2026_tema41}. El esquema es el mismo en ambos. Hay una hipótesis, una evidencia observada, una probabilidad previa basada en la experiencia y una verosimilitud que mide qué tan esperable es la evidencia si la hipótesis es cierta.
+
+En esta actividad se resuelven dos ejercicios aplicados: la detección de una enfermedad con una prueba diagnóstica y el control de calidad de piezas fabricadas en tres líneas de producción. En cada uno se identifican las probabilidades dadas, se aplica la fórmula bayesiana y se interpreta el resultado. Al final se comparan ambos casos.
+
+\section{Marco conceptual}
+
+Para una hipótesis $H$ y una evidencia $E$, el Teorema de Bayes es \parencite{tecnm2026_tema41,tecnm2026_documento_fuente}:
+\begin{equation}
+    P(H \mid E) = \frac{P(E \mid H)\,P(H)}{P(E)}.
+    \label{eq:bayes}
+\end{equation}
+Si hay varias hipótesis mutuamente excluyentes $H_1, \dots, H_n$, la evidencia es la suma ponderada de todas las formas en que puede ocurrir \parencite{tecnm2026_tema41}:
+\begin{equation}
+    P(E) = \sum_{i=1}^{n} P(E \mid H_i)\,P(H_i).
+    \label{eq:total}
+\end{equation}
+Con ella, las posteriores de todas las hipótesis suman 1 \parencite{tecnm2026_tema41}. En un diagnóstico hay dos hipótesis, enfermo y sano. En el control de calidad hay tres, una por cada línea de producción.
+
+Un detalle sobre el documento del tema: en sus ejemplos de medicina y finanzas, la ecuación de la posterior aparece escrita con un signo $+$ entre el numerador y el segundo sumando del denominador, en lugar de una división (por ejemplo, ``$P(E \mid T^+) = (0.95)(0.02) + (0.03)(0.98) = 0.3926$'') \parencite{tecnm2026_tema41}. Los resultados numéricos que da (39.26\,\% y 18.3\,\%) sí corresponden a la división $0.019/0.0484$ y $0.0425/0.2325$, y esa es la forma que se usa aquí.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Resolver dos ejercicios aplicados, uno en medicina y otro en ingeniería, identificando las probabilidades dadas, aplicando la fórmula bayesiana y discutiendo la interpretación de los resultados \parencite{tecnm2026_tema41}. Los datos son hipotéticos.
+
+\begin{description}
+    \item[Ejercicio 1 (medicina).] Una enfermedad afecta al 2\,\% de la población. La prueba diagnóstica da positivo en el 98\,\% de las personas enfermas (sensibilidad) y da negativo en el 92\,\% de las sanas (especificidad). Una persona obtiene un resultado positivo. ¿Cuál es la probabilidad de que esté enferma? Como extensión, ¿y si el resultado de una segunda prueba independiente también es positivo? ¿Y si es negativo?
+    \item[Ejercicio 2 (ingeniería).] Una fábrica produce piezas en tres líneas: la línea A produce el 50\,\% de las piezas, la B el 30\,\% y la C el 20\,\%. La proporción de piezas defectuosas es 1\,\% en A, 2\,\% en B y 4\,\% en C. Se toma una pieza al azar y resulta defectuosa. ¿Cuál es la probabilidad de que venga de cada línea?
+\end{description}
+
+El entregable es este reporte, con los cálculos, la interpretación y la comparación de resultados, y el script \texttt{act26.py}.
+
+\section{Desarrollo}
+
+Los dos ejercicios se resolvieron con un script que usa \texttt{numpy}, \texttt{pandas} y \texttt{matplotlib}. La función \texttt{posteriores()} aplica las ecuaciones~\eqref{eq:bayes} y~\eqref{eq:total} para cualquier número de hipótesis. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/PENDIENTE-act26}
+\end{center}
+
+\begin{codigo}[label=cod:funcion]{Importaciones y función \texttt{posteriores()}}
+# =============================================================================
+# Actividad 26: Aplicaciones prácticas interdisciplinares
+# Tema 4.1 (subtema 4): Teorema de Bayes en medicina (detección de enfermedad)
+# e ingeniería (control de calidad)
+# Ejecutar: python act26.py   (figura en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+pd.set_option('display.width', 120)
+SEMILLA = 42
+
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+CARPETA_IMG = os.path.join(BASE, 'img')
+os.makedirs(CARPETA_IMG, exist_ok=True)
+
+
+def guardar(nombre):
+    """Guarda la figura actual en la carpeta img/ y la muestra si se ejecuta en un notebook."""
+    plt.tight_layout()
+    plt.savefig(os.path.join(CARPETA_IMG, nombre), dpi=150)
+    if EN_NOTEBOOK:
+        plt.show()
+    plt.close()
+
+
+def posteriores(previas, verosimilitudes):
+    """Teorema de Bayes para varias hipótesis excluyentes H_i, dada una evidencia E.
+    previas = P(H_i), verosimilitudes = P(E|H_i).
+    Devuelve la evidencia P(E) = suma de P(E|H_i) P(H_i) y las posteriores P(H_i|E)."""
+    previas = np.asarray(previas, dtype=float)
+    verosimilitudes = np.asarray(verosimilitudes, dtype=float)
+    productos = verosimilitudes * previas
+    evidencia = productos.sum()
+    return evidencia, productos / evidencia
+
+\end{codigo}
+
+\subsection{Ejercicio 1: medicina}
+
+\textbf{Identificación de probabilidades.} Sea $E$ la enfermedad y $+$ el resultado positivo. Los datos son $P(E) = 0.02$, $P(\neg E) = 0.98$, $P(+ \mid E) = 0.98$ (sensibilidad) y $P(+ \mid \neg E) = 1 - 0.92 = 0.08$ (complemento de la especificidad).
+
+\textbf{Evidencia y posterior.}
+\begin{align*}
+P(+) &= 0.98 \times 0.02 + 0.08 \times 0.98 = 0.0196 + 0.0784 = 0.0980,\\
+P(E \mid +) &= \frac{0.98 \times 0.02}{0.0980} = 0.2000.
+\end{align*}
+
+La probabilidad de estar enferma tras un positivo es 20\,\%. Con un segundo resultado positivo independiente, la posterior del primero se usa como previa:
+\[
+P(E \mid +,+) = \frac{0.98 \times 0.2}{0.98 \times 0.2 + 0.08 \times 0.8} = \frac{0.196}{0.260} = 0.7538.
+\]
+
+\begin{codigo}[label=cod:ej1]{Ejercicio 1: medicina}
+# ---- Ejercicio 1 (medicina): detección de una enfermedad ----------------------
+# Prevalencia 2 %; la prueba tiene sensibilidad 98 % y especificidad 92 %.
+prevalencia, sensibilidad, especificidad = 0.02, 0.98, 0.92
+falsos_pos = 1 - especificidad                       # P(+|¬E) = 0.08
+
+print("=== Ejercicio 1: medicina ===")
+print(f"Datos: P(E) = {prevalencia}, P(+|E) = {sensibilidad}, P(+|¬E) = {falsos_pos:.2f}")
+evidencia, post = posteriores([prevalencia, 1 - prevalencia], [sensibilidad, falsos_pos])
+print(f"P(+) = {sensibilidad} × {prevalencia} + {falsos_pos:.2f} × {1 - prevalencia} = {evidencia:.4f}")
+print(f"P(E|+) = {sensibilidad * prevalencia:.4f} / {evidencia:.4f} = {post[0]:.4f}")
+
+# Segunda prueba positiva, independiente de la primera: la posterior pasa a ser la previa
+_, post2 = posteriores([post[0], 1 - post[0]], [sensibilidad, falsos_pos])
+print(f"Con un segundo positivo: P(E|+,+) = {post2[0]:.4f}")
+
+# Prueba negativa: P(E|-) con P(-|E) = 1 - sensibilidad y P(-|¬E) = especificidad
+_, post_neg = posteriores([prevalencia, 1 - prevalencia], [1 - sensibilidad, especificidad])
+print(f"Con un resultado negativo: P(E|-) = {post_neg[0]:.5f}")
+\end{codigo}
+
+\subsection{Ejercicio 2: ingeniería}
+
+\textbf{Identificación de probabilidades.} Sea $D$ el evento ``la pieza es defectuosa'' y $L_i$ la línea de origen. Las previas son $P(A)=0.5$, $P(B)=0.3$ y $P(C)=0.2$, y las verosimilitudes son $P(D \mid A)=0.01$, $P(D \mid B)=0.02$ y $P(D \mid C)=0.04$.
+
+\textbf{Evidencia y posteriores.} La probabilidad de que una pieza sea defectuosa es
+\[
+P(D) = 0.01 \times 0.5 + 0.02 \times 0.3 + 0.04 \times 0.2 = 0.005 + 0.006 + 0.008 = 0.019,
+\]
+y las posteriores son $P(A \mid D) = 0.005/0.019 = 0.263$, $P(B \mid D) = 0.006/0.019 = 0.316$ y $P(C \mid D) = 0.008/0.019 = 0.421$.
+
+\begin{codigo}[label=cod:ej2]{Ejercicio 2: ingeniería}
+# ---- Ejercicio 2 (ingeniería): control de calidad en tres líneas -------------
+# Una pieza defectuosa sale de una de tres líneas de producción.
+lineas = ['A', 'B', 'C']
+participacion = [0.50, 0.30, 0.20]       # P(línea): proporción de piezas de cada línea
+tasa_defectos = [0.01, 0.02, 0.04]       # P(defecto|línea)
+
+print("\n=== Ejercicio 2: ingeniería ===")
+evidencia_d, post_l = posteriores(participacion, tasa_defectos)
+tabla = pd.DataFrame({'P(línea)': participacion, 'P(D|línea)': tasa_defectos,
+                      'P(D|línea) P(línea)': np.array(tasa_defectos) * participacion,
+                      'P(línea|D)': post_l}, index=lineas)
+print(tabla.round(4))
+print(f"P(D) = {evidencia_d:.4f};  suma de P(línea|D) = {post_l.sum():.4f}")
+\end{codigo}
+
+\subsection{Comparación, verificación y figura}
+
+\begin{codigo}[label=cod:comp]{Comparación, simulación y figura}
+# ---- Comparación de los dos casos ---------------------------------------------
+print("\n=== Comparación: cambio de la previa a la posterior ===")
+print(f"Medicina:   P(E) = {prevalencia:.3f} -> P(E|+) = {post[0]:.3f}   (×{post[0] / prevalencia:.1f})")
+for i, linea in enumerate(lineas):
+    print(f"Ingeniería: P({linea}) = {participacion[i]:.2f} -> P({linea}|D) = {post_l[i]:.3f}   (×{post_l[i] / participacion[i]:.2f})")
+
+# ---- Verificación por simulación -----------------------------------------------
+rng = np.random.default_rng(SEMILLA)
+n = 5_000_000
+enfermo = rng.random(n) < prevalencia
+positivo = np.where(enfermo, rng.random(n) < sensibilidad, rng.random(n) < falsos_pos)
+linea = rng.choice(3, size=n, p=participacion)
+defecto = rng.random(n) < np.array(tasa_defectos)[linea]
+print(f"\nSimulación ({n:,} casos): P(E|+) = {enfermo[positivo].mean():.4f} (teórica {post[0]:.4f});  "
+      f"P(A|D), P(B|D), P(C|D) = {np.round(np.bincount(linea[defecto]) / defecto.sum(), 4)}")
+
+# ---- Figura --------------------------------------------------------------------
+fig, ejes = plt.subplots(1, 2, figsize=(9.5, 3.8))
+etiquetas = ['Previa', '1 positivo', '2 positivos']
+valores = np.array([prevalencia, post[0], post2[0]]) * 100
+barras = ejes[0].bar(etiquetas, valores, color=['#8C959F', '#0550AE', '#0550AE'])
+for b, v in zip(barras, valores):
+    ejes[0].text(b.get_x() + b.get_width() / 2, v + 1.5, f'{v:.1f}%', ha='center')
+ejes[0].set_ylim(0, 100)
+ejes[0].set_ylabel('Probabilidad de estar enfermo (%)')
+ejes[0].set_title('Medicina: P(enfermedad)')
+ejes[0].grid(axis='y', alpha=0.3)
+
+x = np.arange(3)
+ejes[1].bar(x - 0.2, np.array(participacion) * 100, 0.4, label='Previa P(línea)', color='#8C959F')
+ejes[1].bar(x + 0.2, post_l * 100, 0.4, label='Posterior P(línea|D)', color='#0550AE')
+ejes[1].set_xticks(x, [f'Línea {l}' for l in lineas])
+ejes[1].set_ylabel('Probabilidad (%)')
+ejes[1].set_title('Ingeniería: origen de una pieza defectuosa')
+ejes[1].legend()
+ejes[1].grid(axis='y', alpha=0.3)
+guardar('comparacion.png')
+\end{codigo}
+
+\section{Resultados}
+
+\begin{consola}[label=out:todo]{Ejecución de \texttt{act26.py}}
+=== Ejercicio 1: medicina ===
+Datos: P(E) = 0.02, P(+|E) = 0.98, P(+|¬E) = 0.08
+P(+) = 0.98 × 0.02 + 0.08 × 0.98 = 0.0980
+P(E|+) = 0.0196 / 0.0980 = 0.2000
+Con un segundo positivo: P(E|+,+) = 0.7538
+Con un resultado negativo: P(E|-) = 0.00044
+
+=== Ejercicio 2: ingeniería ===
+   P(línea)  P(D|línea)  P(D|línea) P(línea)  P(línea|D)
+A       0.5        0.01                0.005      0.2632
+B       0.3        0.02                0.006      0.3158
+C       0.2        0.04                0.008      0.4211
+P(D) = 0.0190;  suma de P(línea|D) = 1.0000
+
+=== Comparación: cambio de la previa a la posterior ===
+Medicina:   P(E) = 0.020 -> P(E|+) = 0.200   (×10.0)
+Ingeniería: P(A) = 0.50 -> P(A|D) = 0.263   (×0.53)
+Ingeniería: P(B) = 0.30 -> P(B|D) = 0.316   (×1.05)
+Ingeniería: P(C) = 0.20 -> P(C|D) = 0.421   (×2.11)
+
+Simulación (5,000,000 casos): P(E|+) = 0.1998 (teórica 0.2000);  P(A|D), P(B|D), P(C|D) = [0.26   0.3189 0.4211]
+\end{consola}
+
+\subsection{Interpretación del ejercicio 1 (medicina)}
+
+Aunque la prueba es muy buena (98\,\% de sensibilidad y 92\,\% de especificidad), un resultado positivo da solo 20\,\% de probabilidad de estar enfermo. La causa es la baja prevalencia: de cada 1000 personas, 20 están enfermas y la prueba detecta unas 20 (19.6), pero entre las 980 sanas hay unos 78 falsos positivos (el 8\,\%). De los casi 98 positivos, solo 20 son enfermos. Aun así, el positivo multiplica por 10 la probabilidad inicial (de 2\,\% a 20\,\%), lo que justifica confirmar el resultado. Con un segundo positivo independiente la probabilidad sube a 75.4\,\%. En cambio, un resultado negativo reduce la probabilidad a 0.04\,\%, de modo que descarta la enfermedad con mucha confianza. La asimetría entre ambos resultados es típica de las pruebas de detección: el negativo es muy informativo y el positivo requiere confirmación.
+
+\subsection{Interpretación del ejercicio 2 (ingeniería)}
+
+La línea A produce la mitad de las piezas, pero al observar un defecto su probabilidad baja de 0.50 a 0.263. La línea C produce solo el 20\,\% de las piezas, y al observar un defecto su probabilidad sube de 0.20 a 0.421, porque tiene la tasa de defectos más alta. La línea más sospechosa ante una pieza defectuosa es la C, aunque produzca menos que las otras. Este tipo de análisis sirve para priorizar dónde inspeccionar primero. Si la decisión fuera revisar una línea, la mayor probabilidad es la de C (42\,\%), pero la de A y B juntas suma 58\,\%, por lo que revisar solo C no basta para asegurar que se encontró el origen.
+
+\subsection{Comparación de resultados}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/comparacion.png}
+\caption{Izquierda: probabilidad de enfermedad antes y después de uno y dos resultados positivos. Derecha: probabilidad previa y posterior de cada línea de producción ante una pieza defectuosa.}
+\label{fig:comparacion}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Comparación de los dos ejercicios.}
+\label{tab:comparacion}
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{p{3.4cm}p{5.8cm}p{5.8cm}}
+\hline
+ & \textbf{Medicina} & \textbf{Ingeniería} \\
+\hline
+Hipótesis & Enfermo o sano (2). & Línea A, B o C (3). \\
+Evidencia & Resultado positivo. & Pieza defectuosa. \\
+Previa $\rightarrow$ posterior & 0.02 $\rightarrow$ 0.200 (×10). & A: 0.50 $\rightarrow$ 0.263; B: 0.30 $\rightarrow$ 0.316; C: 0.20 $\rightarrow$ 0.421. \\
+Qué domina el resultado & La baja prevalencia frente a los falsos positivos. & La tasa de defectos de cada línea frente a su participación. \\
+Uso de la posterior & Decidir si se confirma con otra prueba. & Decidir dónde inspeccionar primero. \\
+\hline
+\end{tabular}
+\end{table}
+
+En ambos casos la evidencia no da una conclusión definitiva, solo cambia las probabilidades de cada hipótesis. En el primero hay dos hipótesis y una de ellas es muy improbable de entrada, por lo que el resultado depende sobre todo de la previa. En el segundo hay tres hipótesis con previas más parecidas, y la evidencia reordena las líneas: la que menos aporta a la producción pasa a ser la más probable. En ambos casos, ignorar la previa lleva a conclusiones erróneas, ya sea creyendo que un positivo equivale a estar enfermo o que la línea con más producción es la causa más probable. La simulación de cinco millones de casos confirmó los resultados: obtuvo 0.1998 para el caso médico (teórico 0.2000) y $0.260$, $0.319$ y $0.421$ para las tres líneas (teórico 0.263, 0.316 y 0.421).
+
+\section{Conclusiones}
+
+El Teorema de Bayes sirvió igual en una prueba médica y en un control de calidad, porque ambos problemas tienen la misma estructura: una evidencia observada y varias explicaciones posibles con previas y verosimilitudes distintas. Los cálculos mostraron que una prueba con 98\,\% de sensibilidad produce 20\,\% de probabilidad de enfermedad ante un positivo, y que la línea de producción con menor participación se convierte en la más probable ante una pieza defectuosa. En los dos casos el resultado dependió de la probabilidad previa tanto como de la verosimilitud, por lo que estimarla bien es parte del problema. La posterior de un paso puede usarse como previa del siguiente, como se vio al combinar dos pruebas positivas.
+
+\referencias
+
+\end{document}

@@ -1,0 +1,4 @@
+Previa P(falla) = 0.04
+Evidencia 'vibración alta': P(falla | evidencia) = 0.2500  (era 0.0400)
+Evidencia 'temperatura alta': P(falla | evidencia) = 0.6087  (era 0.2500)
+Simulación: P(falla | ambas señales) = 0.6110  (teórica: 0.6087)

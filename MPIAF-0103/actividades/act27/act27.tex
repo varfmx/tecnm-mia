@@ -1,0 +1,272 @@
+%% =======================================================
+%% Actividad 27: Actualizando creencias con evidencia: de la teoría a la práctica
+%%
+%% Compilar desde actividades/: ./compilar.sh act27
+%% Las figuras de img/ se generan con: python act27.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.1 Componentes del Teorema de Bayes y su Interpretación Práctica \\ Actividad 27 - Actualizando creencias con evidencia: \\ de la teoría a la práctica}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Planteamiento}
+
+\textbf{Caso (simulado).} En una planta se monitorea una bomba industrial con dos sensores. Se quiere estimar la probabilidad de que la bomba falle en los próximos 30 días a partir de lo que indican los sensores, para decidir si se programa mantenimiento. El Teorema de Bayes permite actualizar la creencia inicial con cada señal \parencite{tecnm2026_tema41}.
+
+\begin{itemize}
+    \item \textbf{Hipótesis} $H$: la bomba fallará en los próximos 30 días.
+    \item \textbf{Evidencias:} $E_1$, vibración alta; $E_2$, temperatura alta. Ambas se observan.
+    \item \textbf{Previa:} $P(H) = 0.04$, la tasa histórica de fallas a 30 días.
+    \item \textbf{Verosimilitudes:} $P(E_1 \mid H) = 0.80$, $P(E_1 \mid \neg H) = 0.10$, $P(E_2 \mid H) = 0.70$ y $P(E_2 \mid \neg H) = 0.15$.
+\end{itemize}
+
+Se supone que las dos señales son independientes entre sí dado que la bomba va o no a fallar, el mismo supuesto simplificador del clasificador Naive Bayes \parencite{tecnm2026_documento_fuente}. Los datos son hipotéticos.
+
+\section{Desarrollo matemático}
+
+La actualización se hace en dos pasos con $P(H \mid E) = P(E \mid H)\,P(H)/P(E)$ \parencite{tecnm2026_tema41}, donde $P(E) = P(E \mid H)P(H) + P(E \mid \neg H)P(\neg H)$ y la posterior del primer paso es la previa del segundo.
+
+\textbf{Paso 1: vibración alta.}
+\[
+P(E_1) = 0.80(0.04) + 0.10(0.96) = 0.032 + 0.096 = 0.128, \qquad
+P(H \mid E_1) = \frac{0.032}{0.128} = 0.25.
+\]
+
+\textbf{Paso 2: temperatura alta,} con $0.25$ como nueva previa.
+\[
+P(E_2) = 0.70(0.25) + 0.15(0.75) = 0.175 + 0.1125 = 0.2875, \qquad
+P(H \mid E_1, E_2) = \frac{0.175}{0.2875} = 0.6087.
+\]
+
+Como comprobación, aplicando las dos evidencias juntas, $P(E_1,E_2 \mid H) = 0.56$ y $P(E_1,E_2 \mid \neg H) = 0.015$, se obtiene $0.56(0.04)/[0.56(0.04) + 0.015(0.96)] = 0.0224/0.0368 = 0.6087$, el mismo valor. Una simulación de dos millones de bombas dio 0.6110.
+
+\section{Interpretación}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{img/creencia.png}
+\caption{Probabilidad de falla antes y después de cada señal.}
+\label{fig:creencia}
+\end{figure}
+
+La probabilidad de falla pasó de 4\,\% a 25\,\% con la vibración alta y a 60.9\,\% con ambas señales, casi 15 veces la previa. Con una sola señal la probabilidad sigue por debajo de 50\,\%, porque la falla es poco frecuente y la vibración alta también aparece en bombas sanas (10\,\%); por eso conviene vigilar y no intervenir todavía. Con las dos señales se supera el umbral de 50\,\% (línea punteada en la Figura~\ref{fig:creencia}), así que se justificaría programar mantenimiento. La conclusión depende de la previa, del supuesto de independencia y del umbral de decisión, que en la práctica debe considerar el costo de una falla frente al de un mantenimiento innecesario.
+
+\section{Conclusiones}
+
+Con el Teorema de Bayes se estimó que la probabilidad de falla de la bomba pasa de 4\,\% a 60.9\,\% al observar vibración y temperatura altas, y la conclusión coincide con la evidencia: cada señal sube la sospecha, pero solo ambas juntas justifican intervenir. El método es acumulativo, porque cada posterior sirve como previa de la siguiente observación, y el resultado no cambia con el orden de las señales. El cálculo se verificó con una simulación y con la aplicación conjunta de ambas evidencias.
+
+\section*{Anexo: código}
+
+El cálculo se hizo en el script \texttt{act27.py}. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/PENDIENTE-act27}
+\end{center}
+
+\begin{codigo}[label=cod:act27]{Script \texttt{act27.py}}
+# =============================================================================
+# Actividad 27: Actualizando creencias con evidencia: de la teoría a la práctica
+# Tema 4.1 (actividad integradora): predicción de fallas de una bomba industrial
+# Ejecutar: python act27.py   (figura en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+SEMILLA = 42
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+os.makedirs(os.path.join(BASE, 'img'), exist_ok=True)
+
+
+def actualizar(previa, p_e_dado_h, p_e_dado_no_h):
+    """Un paso de Bayes: devuelve P(H|E) a partir de P(H), P(E|H) y P(E|¬H)."""
+    evidencia = p_e_dado_h * previa + p_e_dado_no_h * (1 - previa)   # P(E)
+    return p_e_dado_h * previa / evidencia
+
+
+# Hipótesis H: la bomba fallará en los próximos 30 días.
+previa = 0.04                              # P(H): tasa histórica de fallas a 30 días
+sensores = {'vibración alta': (0.80, 0.10),     # (P(E|H), P(E|¬H))
+            'temperatura alta': (0.70, 0.15)}
+
+creencia = [previa]
+print("Previa P(falla) =", previa)
+for nombre, (verosimilitud, falsa_alarma) in sensores.items():
+    nueva = actualizar(creencia[-1], verosimilitud, falsa_alarma)
+    print(f"Evidencia '{nombre}': P(falla | evidencia) = {nueva:.4f}  (era {creencia[-1]:.4f})")
+    creencia.append(nueva)
+
+# Verificación por simulación de 2 000 000 de bombas (sensores independientes dado H o ¬H)
+rng = np.random.default_rng(SEMILLA)
+n = 2_000_000
+falla = rng.random(n) < previa
+e1 = np.where(falla, rng.random(n) < 0.80, rng.random(n) < 0.10)
+e2 = np.where(falla, rng.random(n) < 0.70, rng.random(n) < 0.15)
+print(f"Simulación: P(falla | ambas señales) = {falla[e1 & e2].mean():.4f}  (teórica: {creencia[-1]:.4f})")
+
+# Figura
+etiquetas = ['Previa', '+ vibración\nalta', '+ temperatura\nalta']
+barras = plt.bar(etiquetas, np.array(creencia) * 100, color=['#8C959F', '#0550AE', '#0550AE'])
+for b, v in zip(barras, creencia):
+    plt.text(b.get_x() + b.get_width() / 2, v * 100 + 1.5, f'{v:.1%}', ha='center')
+plt.axhline(50, color='#CF222E', ls='--', lw=1)
+plt.text(2.45, 51.5, 'umbral de decisión (50 %)', color='#CF222E', ha='right', fontsize=9)
+plt.ylabel('Probabilidad de falla en 30 días (%)')
+plt.ylim(0, 100)
+plt.title('Actualización de la creencia con cada señal')
+plt.tight_layout()
+plt.savefig(os.path.join(BASE, 'img', 'creencia.png'), dpi=150)
+if EN_NOTEBOOK:
+    plt.show()
+plt.close()
+\end{codigo}
+
+\begin{consola}[label=out:act27]{Ejecución de \texttt{act27.py}}
+Previa P(falla) = 0.04
+Evidencia 'vibración alta': P(falla | evidencia) = 0.2500  (era 0.0400)
+Evidencia 'temperatura alta': P(falla | evidencia) = 0.6087  (era 0.2500)
+Simulación: P(falla | ambas señales) = 0.6110  (teórica: 0.6087)
+\end{consola}
+
+\referencias
+
+\end{document}

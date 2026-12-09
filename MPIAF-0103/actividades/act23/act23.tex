@@ -1,0 +1,406 @@
+%% =======================================================
+%% Actividad 23: Comprendiendo dependencias entre eventos
+%%
+%% Compilar desde actividades/: ./compilar.sh act23
+%% Las figuras de img/ se generan con: python act23.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.1 Componentes del Teorema de Bayes y su Interpretación Práctica \\ Actividad 23 - Comprendiendo dependencias entre eventos}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+La probabilidad condicional permite analizar cómo cambia la probabilidad de un evento cuando se sabe que otro ya ocurrió. Es esencial cuando los eventos no son independientes: por ejemplo, la probabilidad de que una persona esté enferma cambia al saber que su prueba salió positiva, y la de que una máquina falle cambia al saber que superó cierto tiempo de uso \parencite{tecnm2026_tema41}. Es también la base sobre la que se construye el Teorema de Bayes, que se estudia en las siguientes actividades \parencite{tecnm2026_tema41}.
+
+En esta actividad se resuelven dos ejercicios breves con ejemplos de la vida cotidiana. El primero es un diagnóstico médico, que se analiza con un cuadro de doble entrada de frecuencias. El segundo es la falla de componentes de dos proveedores, que se analiza con un diagrama de árbol. En ambos se calculan probabilidades condicionales, se comprueba si los eventos son dependientes y se interpreta el resultado.
+
+\section{Marco conceptual}
+
+\subsection{Probabilidad condicional}
+
+Si $A$ y $B$ son dos eventos con $P(B) > 0$, la probabilidad condicional de $A$ dado que $B$ ocurrió es \parencite{tecnm2026_tema41,tecnm2026_documento_fuente}:
+\begin{equation}
+    P(A \mid B) = \frac{P(A \cap B)}{P(B)},
+    \label{eq:condicional}
+\end{equation}
+donde $P(A \cap B)$ es la probabilidad de que ocurran $A$ y $B$ simultáneamente. Condicionar equivale a restringir el espacio muestral a los casos en los que $B$ se cumple y evaluar, dentro de ese conjunto reducido, la proporción en que también ocurre $A$ \parencite{tecnm2026_tema41}.
+
+La probabilidad condicional no es simétrica \parencite{tecnm2026_documento_fuente}:
+\begin{equation}
+    P(A \mid B) \neq P(B \mid A).
+    \label{eq:asimetria}
+\end{equation}
+Confundir ambas es un error frecuente, y los ejercicios de esta actividad lo muestran con números.
+
+Si saber que $B$ ocurrió no modifica la probabilidad de $A$, es decir, si $P(A \mid B) = P(A)$, los eventos son independientes. De la ecuación~\eqref{eq:condicional} se sigue que entonces $P(A \cap B) = P(A)\,P(B)$. Esta igualdad sirve para comprobar si dos eventos son dependientes.
+
+\subsection{Herramientas de apoyo}
+
+El \textbf{cuadro de doble entrada} reúne las frecuencias de dos variables, una por filas y otra por columnas, con sus totales. Cada probabilidad conjunta o marginal se obtiene dividiendo una celda o un total entre el gran total. Una probabilidad condicional se obtiene dividiendo entre el total de la fila o columna que se condiciona.
+
+El \textbf{diagrama de árbol} representa un experimento en etapas. En la primera rama se escriben las probabilidades marginales y en las siguientes las condicionales. El producto de las probabilidades a lo largo de un camino es la probabilidad conjunta de ese camino, y la suma de los caminos que terminan en un mismo resultado es su probabilidad total.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Determinar la probabilidad de ocurrencia de un evento condicionado por otro, con ejemplos de la vida cotidiana, y analizar la dependencia entre los eventos \parencite{tecnm2026_tema41}.
+
+\begin{description}
+    \item[Ejercicio 1: Diagnóstico médico.] De 1000 personas, 100 tienen cierta enfermedad. La prueba da positivo en 90 de las enfermas y también en 45 de las 900 sanas. Con un cuadro de doble entrada, calcular $P(+\mid E)$, $P(E \mid +)$ y las demás probabilidades condicionales que se derivan, y comprobar si el resultado de la prueba y la enfermedad son independientes.
+    \item[Ejercicio 2: Falla de componentes.] El proveedor A surte el 70\,\% de los componentes de una línea de producción y el proveedor B el 30\,\%. La probabilidad de que un componente falle antes de 1000 horas es 3\,\% si viene de A y 8\,\% si viene de B. Con un diagrama de árbol, calcular la probabilidad de falla y la probabilidad de que un componente que falló venga de cada proveedor.
+\end{description}
+
+Los datos son hipotéticos y se eligieron para que las cuentas sean claras. Los entregables son este reporte, con el cálculo de las probabilidades condicionales y una breve reflexión sobre su interpretación, y el script \texttt{act23.py}.
+
+\section{Desarrollo}
+
+Los dos ejercicios se resolvieron en un solo script que usa \texttt{numpy} y \texttt{pandas}. La función \texttt{condicional()} aplica la ecuación~\eqref{eq:condicional}. Como comprobación, al final se simulan un millón de repeticiones de cada situación y se comparan las frecuencias simuladas con los valores calculados. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/PENDIENTE-act23}
+\end{center}
+
+\subsection{Ejercicio 1: cuadro de doble entrada}
+
+Con las frecuencias del enunciado se construyó el cuadro de doble entrada con sus totales y de él se obtuvieron $P(E)$, $P(+)$ y $P(E \cap +)$. Luego se calcularon las probabilidades condicionales en ambos sentidos y se comparó $P(E \cap +)$ con $P(E)\,P(+)$.
+
+\begin{codigo}[label=cod:ej1]{Ejercicio 1: cuadro de doble entrada}
+# =============================================================================
+# Actividad 23: Comprendiendo dependencias entre eventos
+# Tema 4.1 (subtema 1): probabilidad condicional, cuadro de doble entrada y diagrama de árbol
+# Ejecutar: python act23.py   (también funciona pegado en una celda de Google Colab)
+# =============================================================================
+import numpy as np
+import pandas as pd
+
+pd.set_option('display.width', 120)
+SEMILLA = 42
+
+
+def condicional(conjunta, marginal):
+    """P(A|B) = P(A ∩ B) / P(B)  (ecuación 4.1 del documento fuente)."""
+    return conjunta / marginal
+
+
+# ---- Ejercicio 1: cuadro de doble entrada (diagnóstico médico) ---------------
+# 1000 personas: 100 tienen la enfermedad; la prueba da positivo en 90 de ellas
+# y también en 45 de las 900 sanas.
+frecuencias = pd.DataFrame({'Positivo': [90, 45], 'Negativo': [10, 855]},
+                           index=['Enferma', 'Sana'])
+tabla = frecuencias.copy()
+tabla['Total'] = tabla.sum(axis=1)
+tabla.loc['Total'] = tabla.sum()
+N = tabla.loc['Total', 'Total']
+
+print("=== Ejercicio 1: cuadro de doble entrada ===")
+print(tabla)
+
+p_e = tabla.loc['Enferma', 'Total'] / N                  # P(E)
+p_pos = tabla.loc['Total', 'Positivo'] / N               # P(+)
+p_e_y_pos = tabla.loc['Enferma', 'Positivo'] / N         # P(E ∩ +)
+print(f"\nP(E) = {p_e:.4f}   P(+) = {p_pos:.4f}   P(E ∩ +) = {p_e_y_pos:.4f}")
+print(f"P(+|E)  = {condicional(p_e_y_pos, p_e):.4f}   (sensibilidad: de los enfermos, ¿cuántos dan positivo?)")
+print(f"P(E|+)  = {condicional(p_e_y_pos, p_pos):.4f}   (de los positivos, ¿cuántos están enfermos?)")
+print(f"P(+|¬E) = {frecuencias.loc['Sana', 'Positivo'] / tabla.loc['Sana', 'Total']:.4f}   (falsos positivos)")
+print(f"P(E|-)  = {frecuencias.loc['Enferma', 'Negativo'] / tabla.loc['Total', 'Negativo']:.4f}   (enfermo aun con prueba negativa)")
+
+# ¿Son independientes? Si lo fueran, P(E ∩ +) sería igual a P(E) P(+)
+print(f"\nSi E y + fueran independientes: P(E) P(+) = {p_e * p_pos:.4f}  (real: {p_e_y_pos:.4f})")
+print(f"P(E|+) = {condicional(p_e_y_pos, p_pos):.4f} frente a P(E) = {p_e:.4f}: el resultado de la prueba cambia la probabilidad")
+
+\end{codigo}
+
+\subsection{Ejercicio 2: diagrama de árbol}
+
+Las probabilidades conjuntas se obtuvieron multiplicando las ramas del árbol de la Figura~\ref{fig:arbol}. La probabilidad de falla es la suma de las dos ramas que terminan en falla, y cada probabilidad condicional inversa se obtiene con la ecuación~\eqref{eq:condicional}.
+
+\begin{codigo}[label=cod:ej2]{Ejercicio 2: diagrama de árbol y simulación de comprobación}
+# ---- Ejercicio 2: diagrama de árbol (falla de componentes) -------------------
+# El proveedor A surte el 70 % de los componentes y el B el 30 %.
+# Probabilidad de falla antes de 1000 h: 3 % con A y 8 % con B.
+p_prov = {'A': 0.70, 'B': 0.30}
+p_falla_dado = {'A': 0.03, 'B': 0.08}
+
+conjunta = pd.DataFrame({'Falla': {p: p_prov[p] * p_falla_dado[p] for p in p_prov},
+                         'No falla': {p: p_prov[p] * (1 - p_falla_dado[p]) for p in p_prov}})
+p_falla = conjunta['Falla'].sum()
+
+print("\n=== Ejercicio 2: diagrama de árbol ===")
+print("Probabilidades conjuntas (producto de las ramas del árbol):")
+print(conjunta.round(4))
+print(f"\nP(Falla) = {p_falla:.4f}   (suma de las ramas que terminan en falla)")
+for p in p_prov:
+    print(f"P({p}|Falla) = {condicional(conjunta.loc[p, 'Falla'], p_falla):.4f}   "
+          f"[P({p}) = {p_prov[p]:.2f}, P(Falla|{p}) = {p_falla_dado[p]:.2f}]")
+
+# ---- Verificación por simulación ---------------------------------------------
+rng = np.random.default_rng(SEMILLA)
+n = 1_000_000
+enferma = rng.random(n) < p_e
+positivo = np.where(enferma, rng.random(n) < 0.90, rng.random(n) < 0.05)
+print(f"\n=== Simulación ({n:,} repeticiones) ===")
+print(f"P(E|+) simulada = {enferma[positivo].mean():.4f}   (teórica: {condicional(p_e_y_pos, p_pos):.4f})")
+
+proveedor_a = rng.random(n) < p_prov['A']
+falla = np.where(proveedor_a, rng.random(n) < p_falla_dado['A'], rng.random(n) < p_falla_dado['B'])
+print(f"P(A|Falla) simulada = {proveedor_a[falla].mean():.4f}   (teórica: {condicional(conjunta.loc['A', 'Falla'], p_falla):.4f})")
+\end{codigo}
+
+\section{Resultados}
+
+\subsection{Ejercicio 1: diagnóstico médico}
+
+\begin{consola}[label=out:ej1]{Ejecución de \texttt{act23.py}: Ejercicio 1}
+=== Ejercicio 1: cuadro de doble entrada ===
+         Positivo  Negativo  Total
+Enferma        90        10    100
+Sana           45       855    900
+Total         135       865   1000
+
+P(E) = 0.1000   P(+) = 0.1350   P(E ∩ +) = 0.0900
+P(+|E)  = 0.9000   (sensibilidad: de los enfermos, ¿cuántos dan positivo?)
+P(E|+)  = 0.6667   (de los positivos, ¿cuántos están enfermos?)
+P(+|¬E) = 0.0500   (falsos positivos)
+P(E|-)  = 0.0116   (enfermo aun con prueba negativa)
+
+Si E y + fueran independientes: P(E) P(+) = 0.0135  (real: 0.0900)
+P(E|+) = 0.6667 frente a P(E) = 0.1000: el resultado de la prueba cambia la probabilidad
+\end{consola}
+
+La Tabla~\ref{tab:doble} presenta el cuadro de doble entrada y la Tabla~\ref{tab:cond1} los resultados de las probabilidades.
+
+\begin{table}[H]
+\centering
+\caption{Cuadro de doble entrada con las frecuencias del diagnóstico.}
+\label{tab:doble}
+\begin{tabular}{lccc}
+\hline
+ & \textbf{Positivo} & \textbf{Negativo} & \textbf{Total} \\
+\hline
+\textbf{Enferma} & 90 & 10 & 100 \\
+\textbf{Sana} & 45 & 855 & 900 \\
+\hline
+\textbf{Total} & 135 & 865 & 1000 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Probabilidades obtenidas del cuadro de doble entrada.}
+\label{tab:cond1}
+\begin{tabular}{llc}
+\hline
+\textbf{Probabilidad} & \textbf{Cálculo} & \textbf{Valor} \\
+\hline
+$P(E)$ & $100/1000$ & 0.1000 \\
+$P(+)$ & $135/1000$ & 0.1350 \\
+$P(E \cap +)$ & $90/1000$ & 0.0900 \\
+$P(+ \mid E)$ & $90/100$ & 0.9000 \\
+$P(E \mid +)$ & $90/135$ & 0.6667 \\
+$P(+ \mid \neg E)$ & $45/900$ & 0.0500 \\
+$P(E \mid -)$ & $10/865$ & 0.0116 \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Interpretación.} De las personas enfermas, el 90\,\% da positivo, pero de las personas que dan positivo, solo el 66.7\,\% está enferma. Son dos preguntas distintas y tienen respuestas distintas, lo que confirma la ecuación~\eqref{eq:asimetria}. La diferencia aparece porque entre los 135 positivos hay 45 sanas, que son falsos positivos. Además, el evento ``enferma'' y el evento ``positivo'' son dependientes: si fueran independientes se tendría $P(E \cap +) = P(E)\,P(+) = 0.0135$, pero la probabilidad conjunta real es 0.09. Saber el resultado de la prueba cambia la probabilidad de estar enferma: sin ese dato es 10\,\%, con un resultado positivo sube a 66.7\,\% y con uno negativo baja a 1.2\,\%.
+
+\subsection{Ejercicio 2: falla de componentes}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  nodo/.style={draw, rounded corners, align=center, font=\small\sffamily, inner sep=4pt, minimum width=14mm},
+  hoja/.style={nodo, fill=gray!12},
+  flecha/.style={-latex, thick},
+  et/.style={font=\scriptsize, fill=white, inner sep=1.5pt}]
+\node[nodo] (r) at (0, 0) {Componente};
+\node[nodo] (a) at (4, 2) {Proveedor A};
+\node[nodo] (b) at (4, -2) {Proveedor B};
+\node[hoja] (af) at (9, 3) {Falla};
+\node[hoja] (an) at (9, 1) {No falla};
+\node[hoja] (bf) at (9, -1) {Falla};
+\node[hoja] (bn) at (9, -3) {No falla};
+\draw[flecha] (r) -- node[et] {$P(A)=0.70$} (a);
+\draw[flecha] (r) -- node[et] {$P(B)=0.30$} (b);
+\draw[flecha] (a) -- node[et] {$P(F \mid A)=0.03$} (af);
+\draw[flecha] (a) -- node[et] {$0.97$} (an);
+\draw[flecha] (b) -- node[et] {$P(F \mid B)=0.08$} (bf);
+\draw[flecha] (b) -- node[et] {$0.92$} (bn);
+\node[right=2mm of af, font=\small] {$0.70 \times 0.03 = 0.021$};
+\node[right=2mm of an, font=\small] {$0.70 \times 0.97 = 0.679$};
+\node[right=2mm of bf, font=\small] {$0.30 \times 0.08 = 0.024$};
+\node[right=2mm of bn, font=\small] {$0.30 \times 0.92 = 0.276$};
+\end{tikzpicture}
+\caption{Diagrama de árbol de la falla de componentes. A la derecha, la probabilidad conjunta de cada camino.}
+\label{fig:arbol}
+\end{figure}
+
+\begin{consola}[label=out:ej2]{Ejecución de \texttt{act23.py}: Ejercicio 2 y simulación}
+=== Ejercicio 2: diagrama de árbol ===
+Probabilidades conjuntas (producto de las ramas del árbol):
+   Falla  No falla
+A  0.021     0.679
+B  0.024     0.276
+
+P(Falla) = 0.0450   (suma de las ramas que terminan en falla)
+P(A|Falla) = 0.4667   [P(A) = 0.70, P(Falla|A) = 0.03]
+P(B|Falla) = 0.5333   [P(B) = 0.30, P(Falla|B) = 0.08]
+
+=== Simulación (1,000,000 repeticiones) ===
+P(E|+) simulada = 0.6645   (teórica: 0.6667)
+P(A|Falla) simulada = 0.4696   (teórica: 0.4667)
+\end{consola}
+
+Las probabilidades que se piden son:
+\begin{align*}
+P(F) &= P(A \cap F) + P(B \cap F) = 0.021 + 0.024 = 0.045,\\
+P(A \mid F) &= \frac{P(A \cap F)}{P(F)} = \frac{0.021}{0.045} = 0.4667, \qquad
+P(B \mid F) = \frac{0.024}{0.045} = 0.5333.
+\end{align*}
+
+\textbf{Interpretación.} El proveedor A surte el 70\,\% de los componentes, pero solo el 46.7\,\% de los que fallan viene de él. El proveedor B surte el 30\,\%, pero aporta el 53.3\,\% de las fallas, porque su tasa de falla es mayor. Aquí también $P(F \mid A) = 0.03$ y $P(A \mid F) = 0.467$ son distintas y responden preguntas diferentes. Saber que un componente falló cambia la probabilidad de su origen: sin ese dato, $P(A) = 0.70$; con él, baja a 0.467. En la simulación, las frecuencias (0.6645 y 0.4696) coinciden con los valores calculados (0.6667 y 0.4667), con diferencias propias de la variación aleatoria.
+
+\section{Reflexión}
+
+La probabilidad condicional es la forma de cuantificar cómo cambia lo que creemos de un evento cuando se obtiene información. En ambos ejercicios la probabilidad condicional en un sentido es muy distinta de la del sentido contrario, y por eso es peligroso decir ``la prueba acierta el 90\,\%'' como si fuera lo mismo que ``si dio positivo, hay 90\,\% de probabilidad de estar enfermo''. Para evitar el error ayudan el cuadro de doble entrada, que muestra de dónde sale el denominador, y el diagrama de árbol, que muestra qué se multiplica y qué se suma. Además, comprobar $P(A \cap B)$ contra $P(A)\,P(B)$ permite saber si la información de un evento sirve para predecir el otro. Esta pregunta, de $P(A \mid B)$ a $P(B \mid A)$, es justamente la que resuelve el Teorema de Bayes.
+
+\section{Conclusiones}
+
+Se calcularon probabilidades condicionales con la ecuación~\eqref{eq:condicional} en dos contextos, uno médico y otro de ingeniería. En el diagnóstico se obtuvo $P(+ \mid E) = 0.90$ y $P(E \mid +) = 0.667$, y en la falla de componentes $P(F \mid A) = 0.03$ y $P(A \mid F) = 0.467$. En ambos casos las dos probabilidades son diferentes, y los eventos resultaron dependientes. El cuadro de doble entrada resulta cómodo cuando se parte de frecuencias, y el diagrama de árbol cuando se parte de probabilidades por etapas. La simulación de un millón de repeticiones confirmó los cálculos.
+
+\referencias
+
+\end{document}
