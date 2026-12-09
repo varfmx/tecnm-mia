@@ -1,0 +1,374 @@
+%% =======================================================
+%% Actividad 33: Comparación de modelos alternativos con k-fold y validación cruzada
+%%
+%% Compilar desde actividades/: ./compilar.sh act33
+%% Las figuras de img/ se generan con: python act33.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {⊕}{{$\oplus$}}1 {⊝}{{$\ominus$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {⊕}{{$\oplus$}}1 {⊝}{{$\ominus$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.4 Validación Estadística del Desempeño de Modelos Bayesianos \\ Actividad 33 - Comparación de modelos alternativos con \\ k-fold y validación cruzada}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+En ciencia de datos no basta con saber que un modelo funciona bien: hay que compararlo con alternativas y evitar depender del azar o de una sola métrica en una sola partición de los datos \parencite{tecnm2026_tema44}. Para obtener una evaluación más robusta, se recomienda usar validación cruzada de $k$ particiones (\textit{k-fold}), que da múltiples medidas del desempeño por modelo \parencite{tecnm2026_documento_fuente}.
+
+En esta actividad se comparan tres clasificadores sobre el conjunto Iris: Naive Bayes gaussiano, una máquina de vectores de soporte (SVC) y un árbol de decisión. Se aplica validación cruzada de 5 particiones con \texttt{cross\_val\_score}, se obtiene el accuracy promedio de cada modelo, se identifica el de mejor desempeño promedio y se guardan los resultados de cada partición para la actividad siguiente, la prueba de Friedman.
+
+\section{Marco conceptual}
+
+\subsection{Validación cruzada de $k$ particiones}
+
+En la validación cruzada de $k$ particiones, los datos se dividen en $k$ subconjuntos del mismo tamaño. Cada subconjunto se usa una vez como conjunto de prueba, mientras el modelo se entrena con los otros $k-1$, y se obtienen $k$ valores de la métrica, uno por partición. Su promedio es una estimación más estable que la de una sola división entrenamiento/prueba, y su dispersión indica cuánto varía el desempeño. En \texttt{scikit-learn}, \texttt{cross\_val\_score(modelo, X, y, cv=5)} hace este proceso. Con un clasificador usa particiones estratificadas, que conservan la proporción de clases, y la métrica accuracy por defecto \parencite{tecnm2026_documento_fuente}.
+
+\subsection{Modelos comparados}
+
+\begin{itemize}
+    \item \textbf{GaussianNB}: Naive Bayes con distribución gaussiana para variables numéricas, que supone independencia entre variables dada la clase \parencite{tecnm2026_tema42,tecnm2026_documento_fuente}.
+    \item \textbf{SVC}: máquina de vectores de soporte para clasificación, que busca la frontera que separa las clases con el mayor margen. Se usa con sus parámetros por defecto.
+    \item \textbf{DecisionTreeClassifier}: árbol de decisión que divide los datos mediante preguntas sobre las variables hasta llegar a una clase.
+\end{itemize}
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Evaluar el desempeño de varios modelos de clasificación (Naive Bayes, SVM y árbol de decisión) con validación cruzada para obtener resultados más robustos y comparables \parencite{tecnm2026_tema44}. Pasos:
+
+\begin{enumerate}
+    \item Copiar el código del ejemplo en \texttt{ejemplo\_validacion1.py}.
+    \item Aplicar validación cruzada de 5 particiones (\texttt{cv=5}) con \texttt{cross\_val\_score} a \texttt{GaussianNB()}, \texttt{SVC()} y \texttt{DecisionTreeClassifier()}.
+    \item Obtener el accuracy promedio de cada modelo.
+    \item Analizar y comparar los resultados, e identificar el modelo con mejor desempeño promedio.
+    \item Guardar las listas de resultados (\textit{scores}) para la siguiente actividad (prueba de Friedman).
+\end{enumerate}
+
+El código del documento no define \texttt{X} y \texttt{y} ni importa \texttt{GaussianNB}. Se usó el conjunto Iris, el mismo de las actividades anteriores \parencite{fisher1936,tecnm2026_documento_fuente}, y se agregaron las importaciones que faltan. Además, al árbol de decisión se le fijó \texttt{random\_state=0}, porque el árbol tiene un componente aleatorio y sin semilla los resultados cambian de una ejecución a otra.
+
+\section{Desarrollo}
+
+El script \texttt{act33.py} contiene el código del documento y las extensiones, y guarda los scores en \texttt{scores.json}. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/1uiaGHr06m7HKxiDwkXmkpj_XvNX3gIkI?usp=sharing}
+\end{center}
+
+\begin{codigo}[label=cod:base]{Código base, resultados y guardado de scores}
+# =============================================================================
+# Actividad 33: Comparación de modelos alternativos con k-fold y validación cruzada
+# Tema 4.4: GaussianNB, SVC y árbol de decisión sobre Iris con cross_val_score (cv = 5)
+# Ejecutar: python act33.py   (figuras en img/ y scores en scores.json; también funciona en Colab)
+# =============================================================================
+import json
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.datasets import load_iris
+from sklearn.model_selection import RepeatedStratifiedKFold, cross_val_score, cross_validate
+from sklearn.naive_bayes import GaussianNB
+from sklearn.svm import SVC
+from sklearn.tree import DecisionTreeClassifier
+
+pd.set_option('display.width', 120)
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+os.makedirs(os.path.join(BASE, 'img'), exist_ok=True)
+
+
+def guardar(nombre):
+    """Guarda la figura actual en la carpeta img/ y la muestra si se ejecuta en un notebook."""
+    plt.tight_layout()
+    plt.savefig(os.path.join(BASE, 'img', nombre), dpi=150)
+    if EN_NOTEBOOK:
+        plt.show()
+    plt.close()
+
+
+# ---- Datos: Iris (los mismos del ejemplo de la actividad anterior) -----------------
+X, y = load_iris(return_X_y=True)
+
+# ---- Código base del documento (ejemplo_validacion1.py) -----------------------------
+# Evaluar varios modelos con validación cruzada de 5 particiones (cv=5). Para un clasificador,
+# cross_val_score usa 5 particiones estratificadas y la métrica accuracy por defecto.
+# Al árbol se le fija random_state=0 para que los resultados sean reproducibles.
+scores_nb = cross_val_score(GaussianNB(), X, y, cv=5)
+scores_svm = cross_val_score(SVC(), X, y, cv=5)
+scores_dt = cross_val_score(DecisionTreeClassifier(random_state=0), X, y, cv=5)
+
+# ---- Resultados: accuracy de cada partición y promedio ------------------------------
+scores = {'GaussianNB': scores_nb, 'SVC': scores_svm, 'Árbol de decisión': scores_dt}
+print("=== Accuracy por partición (cv = 5) ===")
+for nombre, s in scores.items():
+    print(f"{nombre:<18} {np.round(s, 4).tolist()}   media = {s.mean():.4f}, desv. = {s.std():.4f}")
+mejor = max(scores, key=lambda k: scores[k].mean())
+print(f"\nMejor accuracy promedio: {mejor} ({scores[mejor].mean():.4f})")
+print(f"Diferencia entre el mejor y el peor promedio: {max(s.mean() for s in scores.values()) - min(s.mean() for s in scores.values()):.4f} "
+      f"(equivale a {150 * (max(s.mean() for s in scores.values()) - min(s.mean() for s in scores.values())):.1f} flores de 150)")
+
+# ---- Guardar los scores para la Actividad 34 (prueba de Friedman) -------------------
+with open(os.path.join(BASE, 'scores.json'), 'w') as f:
+    json.dump({k: [float(x) for x in v] for k, v in scores.items()}, f, indent=2)
+print("\n=== Listas para copiar en la Actividad 34 ===")
+print(f"scores_nb  = {[round(float(x), 4) for x in scores_nb]}")
+print(f"scores_svm = {[round(float(x), 4) for x in scores_svm]}")
+print(f"scores_dt  = {[round(float(x), 4) for x in scores_dt]}")
+
+\end{codigo}
+
+Como extensiones se calcularon el F1 macro y el tiempo de ajuste, una validación cruzada repetida (10 repeticiones de 5 particiones, 50 scores por modelo) para reducir la variabilidad de la estimación, y la sensibilidad del árbol a la semilla.
+
+\begin{codigo}[label=cod:ext]{Extensiones y figura}
+# ---- Extensión 1: otras métricas en las mismas particiones --------------------------
+print("\n=== Extensión 1: accuracy y F1 macro (cv = 5) ===")
+filas = []
+for nombre, modelo in (('GaussianNB', GaussianNB()), ('SVC', SVC()),
+                       ('Árbol de decisión', DecisionTreeClassifier(random_state=0))):
+    r = cross_validate(modelo, X, y, cv=5, scoring=['accuracy', 'f1_macro'])
+    filas.append((nombre, r['test_accuracy'].mean(), r['test_f1_macro'].mean(), r['fit_time'].mean() * 1000))
+print(pd.DataFrame(filas, columns=['Modelo', 'Accuracy', 'F1 macro', 'Tiempo de ajuste (ms)']).round(4).to_string(index=False))
+
+# ---- Extensión 2: validación cruzada repetida (10 x 5 particiones) ------------------
+print("\n=== Extensión 2: validación cruzada repetida (10 repeticiones de 5 particiones = 50 scores) ===")
+rcv = RepeatedStratifiedKFold(n_splits=5, n_repeats=10, random_state=42)
+repetidos = {nombre: cross_val_score(modelo, X, y, cv=rcv)
+             for nombre, modelo in (('GaussianNB', GaussianNB()), ('SVC', SVC()),
+                                    ('Árbol de decisión', DecisionTreeClassifier(random_state=0)))}
+for nombre, s in repetidos.items():
+    print(f"{nombre:<18} media = {s.mean():.4f}, desv. = {s.std():.4f}, mín = {s.min():.4f}, máx = {s.max():.4f}")
+
+# ---- Extensión 3: el árbol con distintas semillas-------------------------------------------
+medias = [cross_val_score(DecisionTreeClassifier(random_state=s), X, y, cv=5).mean() for s in range(20)]
+print("\n=== Extensión 3: árbol de decisión con 20 semillas distintas (cv = 5) ===")
+print(f"Accuracy promedio: media = {np.mean(medias):.4f}, mín = {min(medias):.4f}, máx = {max(medias):.4f}")
+
+# ---- Figuras --------------------------------------------------------------------------
+colores = ['#0550AE', '#1A7F37', '#CF222E']
+fig, ejes = plt.subplots(1, 2, figsize=(9.2, 3.8), sharey=True)
+for e, datos, titulo in ((ejes[0], scores, 'Validación cruzada (cv = 5): 5 scores'),
+                         (ejes[1], repetidos, 'Validación cruzada repetida: 50 scores')):
+    caja = e.boxplot(list(datos.values()), tick_labels=list(datos.keys()), patch_artist=True, widths=0.5)
+    for parche, c in zip(caja['boxes'], colores):
+        parche.set_facecolor(c)
+        parche.set_alpha(0.35)
+    for i, (k, v) in enumerate(datos.items(), start=1):
+        e.scatter(np.random.default_rng(1).normal(i, 0.05, len(v)), v, s=14, color=colores[i - 1], zorder=3)
+        e.scatter([i], [np.mean(v)], marker='D', color='black', zorder=4)
+    e.set_title(titulo, fontsize=10)
+    e.grid(axis='y', alpha=0.3)
+ejes[0].set_ylabel('Accuracy')
+guardar('scores.png')
+\end{codigo}
+
+\section{Resultados}
+
+\begin{consola}[label=out:base]{Ejecución de \texttt{act33.py}: resultados de la validación cruzada}
+=== Accuracy por partición (cv = 5) ===
+GaussianNB         [0.9333, 0.9667, 0.9333, 0.9333, 1.0]   media = 0.9533, desv. = 0.0267
+SVC                [0.9667, 0.9667, 0.9667, 0.9333, 1.0]   media = 0.9667, desv. = 0.0211
+Árbol de decisión  [0.9667, 0.9667, 0.9, 0.9667, 1.0]   media = 0.9600, desv. = 0.0327
+
+Mejor accuracy promedio: SVC (0.9667)
+Diferencia entre el mejor y el peor promedio: 0.0133 (equivale a 2.0 flores de 150)
+
+=== Listas para copiar en la Actividad 34 ===
+scores_nb  = [0.9333, 0.9667, 0.9333, 0.9333, 1.0]
+scores_svm = [0.9667, 0.9667, 0.9667, 0.9333, 1.0]
+scores_dt  = [0.9667, 0.9667, 0.9, 0.9667, 1.0]
+\end{consola}
+
+La Tabla~\ref{tab:scores} presenta los scores de cada partición y el promedio de cada modelo.
+
+\begin{table}[H]
+\centering
+\caption{Accuracy de cada partición (cv = 5) y promedio.}
+\label{tab:scores}
+\begin{tabular}{lccccccc}
+\hline
+\textbf{Modelo} & \textbf{P1} & \textbf{P2} & \textbf{P3} & \textbf{P4} & \textbf{P5} & \textbf{Media} & \textbf{Desv.} \\
+\hline
+GaussianNB & 0.9333 & 0.9667 & 0.9333 & 0.9333 & 1.0000 & 0.9533 & 0.0267 \\
+SVC & 0.9667 & 0.9667 & 0.9667 & 0.9333 & 1.0000 & \textbf{0.9667} & 0.0211 \\
+Árbol de decisión & 0.9667 & 0.9667 & 0.9000 & 0.9667 & 1.0000 & 0.9600 & 0.0327 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{consola}[label=out:ext]{Ejecución de \texttt{act33.py}: extensiones}
+=== Extensión 1: accuracy y F1 macro (cv = 5) ===
+           Modelo  Accuracy  F1 macro  Tiempo de ajuste (ms)
+       GaussianNB    0.9533    0.9530                 0.4088
+              SVC    0.9667    0.9666                 0.6150
+Árbol de decisión    0.9600    0.9599                 0.6247
+
+=== Extensión 2: validación cruzada repetida (10 repeticiones de 5 particiones = 50 scores) ===
+GaussianNB         media = 0.9547, desv. = 0.0345, mín = 0.8667, máx = 1.0000
+SVC                media = 0.9680, desv. = 0.0298, mín = 0.9000, máx = 1.0000
+Árbol de decisión  media = 0.9387, desv. = 0.0424, mín = 0.8333, máx = 1.0000
+
+=== Extensión 3: árbol de decisión con 20 semillas distintas (cv = 5) ===
+Accuracy promedio: media = 0.9617, mín = 0.9533, máx = 0.9667
+\end{consola}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/scores.png}
+\caption{Scores de los tres modelos con validación cruzada de 5 particiones (izquierda) y con validación cruzada repetida (derecha). El rombo negro es el promedio.}
+\label{fig:scores}
+\end{figure}
+
+\section{Análisis y comparación}
+
+\textbf{Mejor desempeño promedio.} Con \texttt{cv=5}, el mejor accuracy promedio es el de \textbf{SVC (0.9667)}, seguido del árbol de decisión (0.9600) y de GaussianNB (0.9533). El orden se mantiene con el F1 macro (0.9666, 0.9599 y 0.9530), así que no depende de la métrica elegida.
+
+\textbf{Pero las diferencias son pequeñas.} La distancia entre el mejor y el peor promedio es de 0.0133, que equivale a unas 2 flores de las 150. Las desviaciones estándar entre particiones (0.02 a 0.03) son del orden de esa diferencia o mayores, y los scores se traslapan: en la Figura~\ref{fig:scores} (izquierda), las cajas de los tres modelos se superponen casi por completo. En la partición 3, por ejemplo, el árbol es el peor modelo (0.90), y en la partición 4 el SVC empata como peor con GaussianNB (0.9333). Por lo tanto, SVC tiene el mejor promedio, pero esta comparación por sí sola no demuestra que sea mejor que los otros.
+
+\textbf{Con más repeticiones, el orden se mantiene.} Con la validación cruzada repetida (50 scores por modelo) las medias son 0.968 (SVC), 0.955 (GaussianNB) y 0.939 (árbol), y el SVC sigue siendo el primero. El árbol baja del segundo al tercer lugar, lo que indica que su posición con \texttt{cv=5} dependía de la partición y que es el modelo más inestable (desviación 0.042). Las desviaciones siguen siendo de 0.03 a 0.04, mayores que la distancia entre SVC y GaussianNB (0.013), de modo que la diferencia sigue sin ser concluyente. Además, el árbol sin semilla da promedios distintos según la semilla (entre 0.953 y 0.967 con 20 semillas), una variabilidad que también debe tenerse en cuenta.
+
+\textbf{Otros criterios.} Los tres modelos se ajustan en menos de un milisegundo, así que el costo computacional no los diferencia en este conjunto. GaussianNB, además, entrega probabilidades de forma natural y es el más sencillo de interpretar, lo que puede pesar si el criterio no es solo el accuracy.
+
+\textbf{Pregunta pendiente.} Para saber si las diferencias entre modelos son estadísticamente significativas, o si podrían deberse al azar, hace falta una prueba de hipótesis sobre los scores. Por eso se guardaron las cinco listas en \texttt{scores.json} y se imprimieron listas para copiar en la actividad siguiente, la prueba de Friedman \parencite{tecnm2026_tema44}.
+
+\section{Conclusiones}
+
+La validación cruzada de 5 particiones dio accuracies promedio de 0.9667 para SVC, 0.9600 para el árbol de decisión y 0.9533 para GaussianNB sobre Iris, de modo que SVC es el modelo con mejor desempeño promedio, resultado que se mantiene con otra métrica (F1 macro) y con 50 scores. Sin embargo, la distancia entre modelos (unas 2 flores de 150) es comparable con la variabilidad entre particiones, así que lo único que puede afirmarse es que SVC tiene el mejor promedio, no que sea significativamente mejor. Esto muestra que el promedio de una validación cruzada no basta para elegir un modelo y que se requiere una prueba estadística, que se aplica en la actividad siguiente con los scores guardados.
+
+\referencias
+
+\end{document}

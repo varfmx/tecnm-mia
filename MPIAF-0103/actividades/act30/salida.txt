@@ -1,0 +1,110 @@
+=== 1. DAG ===
+Nodos: ['Fiebre', 'Gripe', 'Tos']
+Aristas: [('Gripe', 'Fiebre'), ('Gripe', 'Tos')]
+¿Es acíclico? True
+Padres de Gripe: []
+Padres de Fiebre: ['Gripe']
+Padres de Tos: ['Gripe']
+
+=== 2. CPDs ===
++-----------+-----+
+| Gripe(No) | 0.9 |
++-----------+-----+
+| Gripe(Sí) | 0.1 |
++-----------+-----+
+
++------------+-----------+-----------+
+| Gripe      | Gripe(No) | Gripe(Sí) |
++------------+-----------+-----------+
+| Fiebre(No) | 0.8       | 0.3       |
++------------+-----------+-----------+
+| Fiebre(Sí) | 0.2       | 0.7       |
++------------+-----------+-----------+
+
++---------+-----------+-----------+
+| Gripe   | Gripe(No) | Gripe(Sí) |
++---------+-----------+-----------+
+| Tos(No) | 0.7       | 0.2       |
++---------+-----------+-----------+
+| Tos(Sí) | 0.3       | 0.8       |
++---------+-----------+-----------+
+
+=== 3. Verificación con pgmpy ===
+model.check_model() = True
+Columnas de la CPD de Gripe suman 1: True
+Columnas de la CPD de Fiebre suman 1: True
+Columnas de la CPD de Tos suman 1: True
+
+=== 4. Inferencia ===
+Consulta 1: P(Gripe | Tos = Sí)
++-----------+--------------+
+| Gripe     |   phi(Gripe) |
++===========+==============+
+| Gripe(No) |       0.7714 |
++-----------+--------------+
+| Gripe(Sí) |       0.2286 |
++-----------+--------------+
+
+Consulta 2: P(Fiebre | Gripe = No)
++------------+---------------+
+| Fiebre     |   phi(Fiebre) |
++============+===============+
+| Fiebre(No) |        0.8000 |
++------------+---------------+
+| Fiebre(Sí) |        0.2000 |
++------------+---------------+
+
+Consulta 3: P(Gripe | Fiebre = Sí, Tos = Sí)
++-----------+--------------+
+| Gripe     |   phi(Gripe) |
++===========+==============+
+| Gripe(No) |       0.4909 |
++-----------+--------------+
+| Gripe(Sí) |       0.5091 |
++-----------+--------------+
+
+=== Comprobación a mano ===
+P(Gripe=Sí | Tos=Sí)            = 0.8 x 0.1 / 0.35        = 0.2286   (pgmpy: 0.2286)
+P(Fiebre=Sí | Gripe=No)         = 0.2 (dato de la CPD)     = 0.2000   (pgmpy: 0.2000)
+P(Gripe=Sí | Fiebre=Sí, Tos=Sí) = 0.056 / 0.110            = 0.5091   (pgmpy: 0.5091)
+
+=== Extensión: probabilidad conjunta (factorización de la red) ===
++-----------+------------+---------+-------------------------+
+| Gripe     | Fiebre     | Tos     |   phi(Gripe,Fiebre,Tos) |
++===========+============+=========+=========================+
+| Gripe(No) | Fiebre(No) | Tos(No) |                  0.5040 |
++-----------+------------+---------+-------------------------+
+| Gripe(No) | Fiebre(No) | Tos(Sí) |                  0.2160 |
++-----------+------------+---------+-------------------------+
+| Gripe(No) | Fiebre(Sí) | Tos(No) |                  0.1260 |
++-----------+------------+---------+-------------------------+
+| Gripe(No) | Fiebre(Sí) | Tos(Sí) |                  0.0540 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(No) | Tos(No) |                  0.0060 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(No) | Tos(Sí) |                  0.0240 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(Sí) | Tos(No) |                  0.0140 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(Sí) | Tos(Sí) |                  0.0560 |
++-----------+------------+---------+-------------------------+
+P(Gripe=Sí, Fiebre=Sí, Tos=Sí) = P(Gripe) P(Fiebre|Gripe) P(Tos|Gripe) = 0.1 x 0.7 x 0.8 = 0.056
+
+=== Extensión: probabilidades marginales y razonamiento hacia adelante ===
+P(Fiebre=Sí) = 0.2500
+P(Tos=Sí) = 0.3500
+P(Tos=Sí | Fiebre=Sí) = 0.4400   (la fiebre aumenta la probabilidad de tos)
+P(Tos=Sí | Fiebre=Sí, Gripe=Sí) = 0.8000
+P(Tos=Sí | Gripe=Sí)            = 0.8000   (si se conoce la gripe, la fiebre ya no informa)
+
+=== Extensión: independencias condicionales (d-separación) ===
+Independencias locales de Fiebre: (Fiebre ⟂ Tos | Gripe)
+¿Fiebre y Tos están conectadas sin observar nada?        True
+¿Fiebre y Tos están conectadas si se observa Gripe?      False
+
+=== P(Gripe = Sí) según la evidencia ===
+Sin evidencia          0.1000
+Tos = Sí               0.2286
+Fiebre = Sí            0.2800
+Fiebre = Sí y Tos = Sí 0.5091
+Fiebre = No y Tos = No 0.0118

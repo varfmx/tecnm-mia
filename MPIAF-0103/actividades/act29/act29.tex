@@ -1,0 +1,515 @@
+%% =======================================================
+%% Actividad 29: Implementación del clasificador Naive Bayes en Python
+%%
+%% Compilar desde actividades/: ./compilar.sh act29
+%% Las figuras de img/ se generan con: python act29.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.2 Uso Práctico de Modelos Bayesianos \\ Actividad 29 - Implementación del clasificador \\ Naive Bayes en Python}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+Naive Bayes es una simplificación del Teorema de Bayes que supone independencia entre las variables de entrada dada la clase. Es muy usado en clasificación porque es rápido, se entrena con simples estimaciones por clase y entrega una probabilidad para cada clase \parencite{tecnm2026_tema42}. Además, existen versiones según el tipo de variable, y \texttt{scikit-learn} las implementa como \texttt{GaussianNB}, \texttt{MultinomialNB} y \texttt{BernoulliNB} \parencite{tecnm2026_documento_fuente}.
+
+En esta actividad se implementa el clasificador con \texttt{scikit-learn}. Primero se reproduce el código base del documento con el conjunto Iris. Después se resuelve la actividad con el conjunto Breast Cancer: se divide en entrenamiento y prueba, se entrena un \texttt{GaussianNB}, se calculan accuracy, matriz de confusión, reporte de clasificación y otras métricas probabilísticas, y se redacta un análisis crítico. Para que el análisis tenga referencias, el modelo se compara con una línea base y con una regresión logística.
+
+\section{Marco conceptual}
+
+\subsection{Elección de la variante de Naive Bayes}
+
+La variante depende de cómo se distribuyen las variables de entrada \parencite{tecnm2026_documento_fuente}:
+
+\begin{itemize}
+    \item \textbf{Multinomial} (\texttt{MultinomialNB}) para variables categóricas o conteos, por ejemplo el número de veces que aparece cada palabra en un documento.
+    \item \textbf{Binomial o de Bernoulli} (\texttt{BernoulliNB}) para variables binarias (sí/no), por ejemplo la presencia o ausencia de una palabra.
+    \item \textbf{Gaussiana} (\texttt{GaussianNB}) para variables numéricas continuas, como medidas físicas. Para cada clase se estima la media y la varianza de cada variable, y con ellas se calcula $P(x_j \mid y_i)$.
+\end{itemize}
+
+Como las 30 variables de Breast Cancer son medidas continuas, la variante adecuada es \texttt{GaussianNB}.
+
+\subsection{Métricas de evaluación}
+
+Los modelos bayesianos entregan una distribución de probabilidad por clase, así que se pueden usar métricas estándar y métricas probabilísticas \parencite{tecnm2026_documento_fuente}. La Tabla~\ref{tab:metricas} resume las que se usan en esta actividad.
+
+\begin{table}[H]
+\centering
+\caption{Métricas usadas (definiciones según \textcite{tecnm2026_documento_fuente}).}
+\label{tab:metricas}
+\footnotesize
+\begin{tabular}{p{3.2cm}p{7cm}p{4.2cm}}
+\hline
+\textbf{Métrica} & \textbf{Definición} & \textbf{Útil para} \\
+\hline
+Accuracy & Proporción de aciertos sobre el total de predicciones. & Desempeño global. \\
+Precision & Proporción de positivos predichos que realmente lo son. & Evitar falsos positivos. \\
+Recall & Proporción de positivos reales detectados. & Evitar falsos negativos. \\
+F1-score & Media armónica entre precisión y recall. & Balance entre ambos. \\
+AUC-ROC & Área bajo la curva ROC. & Capacidad de separación. \\
+Log-loss & Penaliza predicciones poco seguras o erróneas con probabilidad. & Modelos bayesianos. \\
+Brier score & Error cuadrático medio entre probabilidades predichas y reales. & Probabilidades calibradas. \\
+\hline
+\end{tabular}
+\end{table}
+
+La \textbf{matriz de confusión} cuenta, para cada clase real, cuántas instancias se predijeron en cada clase, y de ella se derivan precisión y recall. El reporte de clasificación de \texttt{scikit-learn} presenta precisión, recall y F1 por clase.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Implementar con \texttt{scikit-learn} un clasificador Naive Bayes sobre un conjunto de datos real, evaluar su desempeño y redactar un análisis crítico \parencite{tecnm2026_tema42}. Se pide:
+
+\begin{enumerate}
+    \item cargar un conjunto de datos real (Iris, Wine o Breast Cancer);
+    \item dividirlo en entrenamiento y prueba;
+    \item entrenar un modelo \texttt{GaussianNB}, \texttt{MultinomialNB} o \texttt{BernoulliNB} según el tipo de variables;
+    \item mostrar accuracy, matriz de confusión y reporte de clasificación;
+    \item redactar un análisis crítico de los resultados.
+\end{enumerate}
+
+\textbf{Conjunto de datos.} Se eligió Breast Cancer Wisconsin (Diagnostic) \parencite{wolberg1993}, que viene incluido en \texttt{scikit-learn}. Tiene 569 pacientes y 30 variables numéricas continuas que describen los núcleos celulares (radio, textura, perímetro, área, etc.), sin valores faltantes. La clase es el diagnóstico: 212 tumores malignos y 357 benignos. Es un problema de clasificación binaria con variables continuas, y un error tiene consecuencias distintas según su tipo, lo que da material para el análisis crítico.
+
+\section{Desarrollo}
+
+El script \texttt{act29.py} usa \texttt{numpy}, \texttt{pandas}, \texttt{scikit-learn} y \texttt{matplotlib}. Las figuras se guardan en la carpeta \texttt{img/}. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/1_Weq9uruJW3rztnz80PUjN06Yg8WUUqT?usp=sharing}
+\end{center}
+
+\subsection{Código base y clasificador}
+
+La primera parte reproduce el código base del documento: carga Iris \parencite{fisher1936}, divide 70\,\%/30\,\% con \texttt{random\_state=42}, entrena \texttt{GaussianNB} y calcula el accuracy \parencite{tecnm2026_documento_fuente}. La segunda parte sigue los pasos de la actividad con Breast Cancer. La división se hizo estratificada (\texttt{stratify=y}) para que entrenamiento y prueba conserven la proporción de tumores malignos y benignos.
+
+\begin{codigo}[label=cod:base]{Importaciones, código base con Iris y clasificador con Breast Cancer}
+# =============================================================================
+# Actividad 29: Implementación del clasificador Naive Bayes en Python
+# Tema 4.2: GaussianNB con scikit-learn (código base con Iris y análisis con Breast Cancer)
+# Ejecutar: python act29.py   (figuras en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.datasets import load_breast_cancer, load_iris
+from sklearn.dummy import DummyClassifier
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (accuracy_score, brier_score_loss, classification_report,
+                             confusion_matrix, log_loss, roc_auc_score, roc_curve)
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+
+pd.set_option('display.width', 120)
+SEMILLA = 42
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+CARPETA_IMG = os.path.join(BASE, 'img')
+os.makedirs(CARPETA_IMG, exist_ok=True)
+
+
+def guardar(nombre):
+    """Guarda la figura actual en la carpeta img/ y la muestra si se ejecuta en un notebook."""
+    plt.tight_layout()
+    plt.savefig(os.path.join(CARPETA_IMG, nombre), dpi=150)
+    if EN_NOTEBOOK:
+        plt.show()
+    plt.close()
+
+
+# ---- Parte 1: código base del documento (Iris) --------------------------------
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42)
+modelo = GaussianNB()
+modelo.fit(X_train, y_train)
+y_pred = modelo.predict(X_test)
+print("=== Parte 1: código base con Iris ===")
+print("Accuracy:", accuracy_score(y_test, y_pred))
+
+# ---- Parte 2: Breast Cancer ----------------------------------------------------
+# Paso 1: cargar el dataset. 569 pacientes, 30 variables numéricas continuas (medidas de
+# núcleos celulares); clase 0 = maligno, clase 1 = benigno.
+datos = load_breast_cancer()
+X, y = datos.data, datos.target
+nombres = list(datos.target_names)                       # ['malignant', 'benign']
+print("\n=== Parte 2: Breast Cancer ===")
+print(f"Instancias: {X.shape[0]}, variables: {X.shape[1]}, valores faltantes: {int(np.isnan(X).sum())}")
+print("Clases:", {str(n): int(c) for n, c in zip(nombres, np.bincount(y))})
+
+# Paso 2: dividir en entrenamiento (70 %) y prueba (30 %), conservando la proporción de clases
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=SEMILLA, stratify=y)
+print(f"Entrenamiento: {len(y_train)}, prueba: {len(y_test)}")
+
+# Paso 3: entrenar GaussianNB (las variables son continuas)
+nb = GaussianNB().fit(X_train, y_train)
+y_pred = nb.predict(X_test)
+prob = nb.predict_proba(X_test)                          # columnas: [P(maligno|x), P(benigno|x)]
+
+# Paso 4: métricas
+print("\n=== Métricas en el conjunto de prueba (GaussianNB) ===")
+print(f"Accuracy:   {accuracy_score(y_test, y_pred):.4f}")
+print(f"AUC-ROC:    {roc_auc_score(y_test, prob[:, 1]):.4f}")
+print(f"Log-loss:   {log_loss(y_test, prob):.4f}")
+print(f"Brier:      {brier_score_loss(y_test, prob[:, 1]):.4f}")
+cm = confusion_matrix(y_test, y_pred)
+print("\nMatriz de confusión (filas = real, columnas = predicho):")
+print(pd.DataFrame(cm, index=[f'real {n}' for n in nombres], columns=[f'pred {n}' for n in nombres]))
+print("\nReporte de clasificación:")
+print(classification_report(y_test, y_pred, target_names=nombres, digits=4))
+
+\end{codigo}
+
+\subsection{Análisis crítico}
+
+Para el análisis crítico se compararon tres cosas: el modelo contra una línea base y una regresión logística con validación cruzada estratificada de 5 particiones, el supuesto de independencia (con la correlación entre variables), y la confianza de las probabilidades junto con el efecto del umbral de decisión.
+
+\begin{codigo}[label=cod:analisis]{Análisis crítico}
+# ---- Análisis crítico ----------------------------------------------------------
+# (a) Comparación con una línea base y con un modelo alternativo (validación cruzada de 5 particiones)
+print("=== Comparación con alternativas (validación cruzada estratificada de 5 particiones) ===")
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEMILLA)
+modelos = {'Mayoría (línea base)': DummyClassifier(strategy='most_frequent'),
+           'GaussianNB': GaussianNB(),
+           'Regresión logística': make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000))}
+filas = []
+for nombre, m in modelos.items():
+    acc = cross_val_score(m, X, y, cv=cv, scoring='accuracy')
+    auc = cross_val_score(m, X, y, cv=cv, scoring='roc_auc')
+    filas.append((nombre, acc.mean(), acc.std(), auc.mean()))
+print(pd.DataFrame(filas, columns=['Modelo', 'Accuracy', 'Desv.', 'AUC-ROC']).round(4).to_string(index=False))
+
+# (b) Supuesto de independencia: ¿qué tan correlacionadas están las variables?
+corr = np.corrcoef(X, rowvar=False)
+triangulo = np.abs(corr[np.triu_indices_from(corr, k=1)])
+print("\n=== Supuesto de independencia ===")
+print(f"Pares de variables: {len(triangulo)}; |r| medio = {triangulo.mean():.3f}")
+print(f"Pares con |r| > 0.9: {(triangulo > 0.9).sum()};  pares con |r| > 0.7: {(triangulo > 0.7).sum()}")
+i, j = np.unravel_index(np.argmax(np.abs(np.triu(corr, k=1))), corr.shape)
+print(f"Mayor correlación: {datos.feature_names[i]} y {datos.feature_names[j]}: r = {corr[i, j]:.3f}")
+
+# (c) Confianza de las probabilidades
+p_clase = prob.max(axis=1)
+seguras = p_clase > 0.99
+print("\n=== Confianza de las probabilidades ===")
+print(f"Predicciones con probabilidad > 0.99: {seguras.sum()} de {len(p_clase)} "
+      f"({seguras.mean():.1%}); accuracy en ellas: {(y_pred[seguras] == y_test[seguras]).mean():.4f}")
+errores = np.where(y_pred != y_test)[0]
+for k in errores:
+    print(f"Error: real {nombres[y_test[k]]}, predicho {nombres[y_pred[k]]} con probabilidad {p_clase[k]:.4f}")
+
+# (d) Umbral de decisión: el error más costoso es no detectar un tumor maligno
+print("\n=== Umbral de decisión sobre P(maligno | x) ===")
+print("Umbral  Malignos no detectados  Benignos marcados como malignos")
+for umbral in (0.5, 0.1, 0.01, 0.001):
+    marcado_maligno = prob[:, 0] >= umbral
+    fn = int(((y_test == 0) & ~marcado_maligno).sum())
+    fp = int(((y_test == 1) & marcado_maligno).sum())
+    print(f"{umbral:<7} {fn:>22} {fp:>33}")
+
+\end{codigo}
+
+\begin{codigo}[label=cod:fig]{Figuras}
+# ---- Figuras ---------------------------------------------------------------------
+plt.figure(figsize=(4.6, 3.8))
+plt.imshow(cm, cmap='Blues')
+for a in range(2):
+    for b in range(2):
+        plt.text(b, a, cm[a, b], ha='center', va='center', fontsize=16,
+                 color='white' if cm[a, b] > cm.max() / 2 else 'black')
+plt.xticks([0, 1], nombres)
+plt.yticks([0, 1], nombres, rotation=90, va='center')
+plt.xlabel('Clase predicha')
+plt.ylabel('Clase real')
+plt.title('Matriz de confusión (GaussianNB)')
+guardar('matriz_confusion.png')
+
+plt.figure(figsize=(6.2, 3.6))
+plt.hist(prob[y_test == 0, 0], bins=20, range=(0, 1), alpha=0.7, label='Real: maligno', color='#CF222E')
+plt.hist(prob[y_test == 1, 0], bins=20, range=(0, 1), alpha=0.7, label='Real: benigno', color='#0550AE')
+plt.xlabel('P(maligno | x) predicha por GaussianNB')
+plt.ylabel('Número de pacientes')
+plt.yscale('log')
+plt.legend()
+plt.title('Distribución de las probabilidades predichas')
+guardar('probabilidades.png')
+
+plt.figure(figsize=(5.2, 4.2))
+lr = make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)).fit(X_train, y_train)
+for etiqueta, m in (('GaussianNB', nb), ('Regresión logística', lr)):
+    p = m.predict_proba(X_test)[:, 1]
+    fpr, tpr, _ = roc_curve(y_test, p)
+    plt.plot(fpr, tpr, label=f'{etiqueta} (AUC = {roc_auc_score(y_test, p):.3f})')
+plt.plot([0, 1], [0, 1], 'k--', lw=0.8)
+plt.xlabel('Tasa de falsos positivos')
+plt.ylabel('Tasa de verdaderos positivos')
+plt.title('Curva ROC (clase positiva: benigno)')
+plt.legend(loc='lower right')
+plt.grid(alpha=0.3)
+guardar('roc.png')
+\end{codigo}
+
+\section{Resultados}
+
+\subsection{Métricas del modelo}
+
+\begin{consola}[label=out:metricas]{Ejecución de \texttt{act29.py}: código base y métricas}
+=== Parte 1: código base con Iris ===
+Accuracy: 0.9777777777777777
+
+=== Parte 2: Breast Cancer ===
+Instancias: 569, variables: 30, valores faltantes: 0
+Clases: {'malignant': 212, 'benign': 357}
+Entrenamiento: 398, prueba: 171
+
+=== Métricas en el conjunto de prueba (GaussianNB) ===
+Accuracy:   0.9474
+AUC-ROC:    0.9901
+Log-loss:   0.3382
+Brier:      0.0493
+
+Matriz de confusión (filas = real, columnas = predicho):
+                pred malignant  pred benign
+real malignant              57            7
+real benign                  2          105
+
+Reporte de clasificación:
+              precision    recall  f1-score   support
+
+   malignant     0.9661    0.8906    0.9268        64
+      benign     0.9375    0.9813    0.9589       107
+
+    accuracy                         0.9474       171
+   macro avg     0.9518    0.9360    0.9429       171
+weighted avg     0.9482    0.9474    0.9469       171
+\end{consola}
+
+Con el código base, Naive Bayes clasifica correctamente 44 de las 45 flores de prueba de Iris (accuracy $0.9778$). Con Breast Cancer, el modelo acierta el 94.7\,\% del conjunto de prueba (162 de 171 pacientes). La matriz de confusión se muestra en la Figura~\ref{fig:cm}, y los valores de la Tabla~\ref{tab:resumen} se derivan de ella.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{img/matriz_confusion.png}
+\caption{Matriz de confusión de \texttt{GaussianNB} en el conjunto de prueba (171 pacientes).}
+\label{fig:cm}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Resumen del desempeño de \texttt{GaussianNB} en el conjunto de prueba.}
+\label{tab:resumen}
+\begin{tabular}{lccc}
+\hline
+\textbf{Clase} & \textbf{Precision} & \textbf{Recall} & \textbf{F1-score} \\
+\hline
+Maligno & 0.966 & 0.891 & 0.927 \\
+Benigno & 0.938 & 0.981 & 0.959 \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Comparación con alternativas}
+
+\begin{consola}[label=out:analisis]{Ejecución de \texttt{act29.py}: análisis crítico}
+=== Comparación con alternativas (validación cruzada estratificada de 5 particiones) ===
+              Modelo  Accuracy  Desv.  AUC-ROC
+Mayoría (línea base)    0.6274 0.0039   0.5000
+          GaussianNB    0.9385 0.0235   0.9887
+ Regresión logística    0.9737 0.0166   0.9953
+
+=== Supuesto de independencia ===
+Pares de variables: 435; |r| medio = 0.395
+Pares con |r| > 0.9: 21;  pares con |r| > 0.7: 70
+Mayor correlación: mean radius y mean perimeter: r = 0.998
+
+=== Confianza de las probabilidades ===
+Predicciones con probabilidad > 0.99: 162 de 171 (94.7%); accuracy en ellas: 0.9691
+Error: real malignant, predicho benign con probabilidad 0.9835
+Error: real malignant, predicho benign con probabilidad 1.0000
+Error: real malignant, predicho benign con probabilidad 0.8795
+Error: real benign, predicho malignant con probabilidad 0.8946
+Error: real benign, predicho malignant con probabilidad 0.5670
+Error: real malignant, predicho benign con probabilidad 0.9999
+Error: real malignant, predicho benign con probabilidad 1.0000
+Error: real malignant, predicho benign con probabilidad 0.9960
+Error: real malignant, predicho benign con probabilidad 0.9953
+
+=== Umbral de decisión sobre P(maligno | x) ===
+Umbral  Malignos no detectados  Benignos marcados como malignos
+0.5                          7                                 2
+0.1                          6                                 5
+0.01                         5                                 6
+0.001                        3                                 9
+\end{consola}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{img/roc.png}
+\caption{Curvas ROC de \texttt{GaussianNB} y regresión logística en el conjunto de prueba.}
+\label{fig:roc}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{img/probabilidades.png}
+\caption{Probabilidad de ``maligno'' que predice \texttt{GaussianNB}, por clase real (escala logarítmica en el eje vertical).}
+\label{fig:prob}
+\end{figure}
+
+\section{Análisis crítico}
+
+\textbf{El modelo funciona bien, pero no es el mejor.} Naive Bayes supera claramente a la línea base que siempre predice la clase mayoritaria (62.7\,\% de accuracy), con AUC-ROC de 0.99 en prueba y en validación cruzada. Es una cifra alta para un modelo tan sencillo. Aun así, la regresión logística tiene mejor accuracy en validación cruzada (97.4\,\% frente a 93.9\,\%) y mejor AUC (0.995 frente a 0.989). Con solo cinco particiones y desviaciones estándar de alrededor de 0.02, no se puede asegurar que esa diferencia sea estadísticamente significativa; para eso el documento del tema presenta pruebas como el t pareado, Wilcoxon y Friedman \parencite{tecnm2026_documento_fuente}, que quedan fuera del alcance de esta actividad.
+
+\textbf{El supuesto de independencia no se cumple.} Las variables de Breast Cancer están muy correlacionadas: 21 de los 435 pares tienen $|r| > 0.9$ y 70 tienen $|r| > 0.7$. El caso extremo es el radio y el perímetro medios, con $r = 0.998$, lo cual es lógico porque miden casi lo mismo. Naive Bayes trata cada variable como evidencia independiente, de modo que información casi repetida se cuenta varias veces y la probabilidad resulta exagerada. Esto es una causa probable de que sea menos preciso que la regresión logística, que sí maneja las correlaciones, aunque esta actividad no lo prueba directamente.
+
+\textbf{Las probabilidades son demasiado seguras.} El 94.7\,\% de las predicciones tiene una probabilidad mayor que 0.99, pero entre ellas el accuracy es 96.9\,\%, es decir, cinco errores con casi total certeza. En la Figura~\ref{fig:prob} se ve que casi todas las probabilidades se concentran en 0 y 1. Es consistente con el log-loss de 0.338, mucho más alto que el 0.045 del ejemplo con Iris del documento \parencite{tecnm2026_documento_fuente}, porque el log-loss penaliza fuertemente los errores cometidos con mucha seguridad. Por eso la clase asignada de Naive Bayes es útil, pero sus probabilidades no deben leerse como probabilidades calibradas.
+
+\textbf{No todos los errores cuestan lo mismo.} De los 9 errores, 7 son tumores malignos clasificados como benignos y solo 2 son benignos clasificados como malignos. En diagnóstico, no detectar un tumor maligno es el error más grave, y el recall de la clase maligno (0.891) es menor que el de benigno (0.981). Una forma de reducir ese error es cambiar el umbral de decisión, siguiendo la idea de actuar de forma conservadora cuando el daño potencial es alto \parencite{tecnm2026_documento_fuente}. Al marcar como malignos los casos con $P(\text{maligno} \mid x) \geq 0.001$, los malignos no detectados bajan de 7 a 3, a cambio de que los falsos positivos suban de 2 a 9. Ese intercambio debe decidirlo quien conoce el costo de cada error, y como las probabilidades están mal calibradas, un umbral tan pequeño es solo orientativo.
+
+\textbf{Limitaciones.} Los resultados dependen de una sola partición de 171 pacientes, y un cambio de tres o cuatro casos movería el accuracy un par de puntos. La validación cruzada da una idea más estable (93.9\,\% $\pm$ 2.4 puntos), y los datos son de un solo repositorio, así que no se sabe cómo se comportaría el modelo con pacientes de otras fuentes.
+
+\section{Conclusiones}
+
+El clasificador \texttt{GaussianNB} reprodujo el código base (accuracy 0.978 en Iris) y alcanzó 94.7\,\% de accuracy y 0.990 de AUC-ROC en Breast Cancer, con un entrenamiento inmediato. Sin embargo, el análisis crítico mostró tres límites: el supuesto de independencia no se cumple (21 pares de variables con correlación mayor que 0.9), las probabilidades son excesivamente seguras (log-loss 0.338), y 7 de sus 9 errores son los más graves del problema, tumores malignos clasificados como benignos. Naive Bayes es una buena línea base rápida y fácil de interpretar, pero en un caso de este tipo conviene compararlo con modelos alternativos y ajustar el umbral de decisión según el costo de cada error.
+
+\referencias
+
+\end{document}

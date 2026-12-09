@@ -1,0 +1,58 @@
+=== Parte 1: código base con Iris ===
+Accuracy: 0.9777777777777777
+
+=== Parte 2: Breast Cancer ===
+Instancias: 569, variables: 30, valores faltantes: 0
+Clases: {'malignant': 212, 'benign': 357}
+Entrenamiento: 398, prueba: 171
+
+=== Métricas en el conjunto de prueba (GaussianNB) ===
+Accuracy:   0.9474
+AUC-ROC:    0.9901
+Log-loss:   0.3382
+Brier:      0.0493
+
+Matriz de confusión (filas = real, columnas = predicho):
+                pred malignant  pred benign
+real malignant              57            7
+real benign                  2          105
+
+Reporte de clasificación:
+              precision    recall  f1-score   support
+
+   malignant     0.9661    0.8906    0.9268        64
+      benign     0.9375    0.9813    0.9589       107
+
+    accuracy                         0.9474       171
+   macro avg     0.9518    0.9360    0.9429       171
+weighted avg     0.9482    0.9474    0.9469       171
+
+=== Comparación con alternativas (validación cruzada estratificada de 5 particiones) ===
+              Modelo  Accuracy  Desv.  AUC-ROC
+Mayoría (línea base)    0.6274 0.0039   0.5000
+          GaussianNB    0.9385 0.0235   0.9887
+ Regresión logística    0.9737 0.0166   0.9953
+
+=== Supuesto de independencia ===
+Pares de variables: 435; |r| medio = 0.395
+Pares con |r| > 0.9: 21;  pares con |r| > 0.7: 70
+Mayor correlación: mean radius y mean perimeter: r = 0.998
+
+=== Confianza de las probabilidades ===
+Predicciones con probabilidad > 0.99: 162 de 171 (94.7%); accuracy en ellas: 0.9691
+Error: real malignant, predicho benign con probabilidad 0.9835
+Error: real malignant, predicho benign con probabilidad 1.0000
+Error: real malignant, predicho benign con probabilidad 0.8795
+Error: real benign, predicho malignant con probabilidad 0.8946
+Error: real benign, predicho malignant con probabilidad 0.5670
+Error: real malignant, predicho benign con probabilidad 0.9999
+Error: real malignant, predicho benign con probabilidad 1.0000
+Error: real malignant, predicho benign con probabilidad 0.9960
+Error: real malignant, predicho benign con probabilidad 0.9953
+
+=== Umbral de decisión sobre P(maligno | x) ===
+Umbral  Malignos no detectados  Benignos marcados como malignos
+0.5                          7                                 2
+0.1                          6                                 5
+0.01                         5                                 6
+0.001                        3                                 9

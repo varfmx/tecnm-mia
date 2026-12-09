@@ -1,0 +1,495 @@
+%% =======================================================
+%% Actividad 28: Cálculo manual de probabilidades en Naive Bayes
+%%
+%% Compilar desde actividades/: ./compilar.sh act28
+%% Las figuras de img/ se generan con: python act28.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.2 Uso Práctico de Modelos Bayesianos \\ Actividad 28 - Cálculo manual de probabilidades \\ en Naive Bayes}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+El clasificador Naive Bayes aplica el Teorema de Bayes a la clasificación y simplifica el cálculo suponiendo que cada variable de entrada es independiente de las demás una vez que se conoce la clase \parencite{tecnm2026_tema42}. Gracias a esa simplificación, las probabilidades necesarias se estiman con simples conteos sobre los datos de entrenamiento, lo que lo hace rápido y fácil de calcular incluso a mano.
+
+En esta actividad se clasifica a mano una instancia del Weather Dataset, en el que se registra si se juega o no según el clima \parencite{tecnm2026_tema42}. Se calculan las probabilidades a priori, las condicionales de cada atributo, el producto según el modelo Naive Bayes y la clase final por la regla de decisión máxima a posteriori (MAP). Como comprobación y extensión, los mismos cálculos se repiten en Python con fracciones exactas y con \texttt{scikit-learn}.
+
+\section{Marco conceptual}
+
+\subsection{De Bayes a Naive Bayes}
+
+Para clasificar una instancia con atributos $x_1, \dots, x_n$ se busca la clase $y_i$ con mayor probabilidad condicional $P(y_i \mid x_1, \dots, x_n)$. La aplicación directa del Teorema de Bayes exige estimar $P(x_1, \dots, x_n \mid y_i)$, que no es factible a menos que haya un número extraordinario de ejemplos, sobre todo cuando crece el número de atributos \parencite{tecnm2026_tema42,tecnm2026_documento_fuente}. Naive Bayes resuelve el problema en dos pasos \parencite{tecnm2026_documento_fuente}:
+
+\begin{enumerate}
+    \item Se elimina el denominador $P(x_1, \dots, x_n)$, que es una constante igual para todas las clases y solo sirve para normalizar:
+    \begin{equation}
+        P(y_i \mid x_1, \dots, x_n) \propto P(x_1, \dots, x_n \mid y_i)\,P(y_i).
+        \label{eq:prop}
+    \end{equation}
+    \item Se supone que los atributos son independientes dada la clase, de modo que la verosimilitud conjunta se factoriza:
+    \begin{equation}
+        P(y_i \mid x_1, \dots, x_n) \propto P(y_i)\prod_{j=1}^{n} P(x_j \mid y_i).
+        \label{eq:nb}
+    \end{equation}
+\end{enumerate}
+
+La probabilidad a priori se estima como la frecuencia de la clase entre los ejemplos de entrenamiento, $P(y_i) = \text{ejemplos con } y_i / \text{ejemplos totales}$, y $P(x_j \mid y_i)$ se estima con los datos de la clase, con una distribución que depende del tipo de variable \parencite{tecnm2026_documento_fuente}. Con atributos categóricos, como los de esta actividad, equivale a la proporción de ejemplos de la clase que tienen ese valor del atributo.
+
+\subsection{Regla de decisión MAP}
+
+Se calcula la puntuación de la ecuación~\eqref{eq:nb} para cada clase y se elige la de mayor puntuación. Esta regla se llama \textbf{máxima a posteriori} (MAP) \parencite{tecnm2026_documento_fuente}:
+\begin{equation}
+    \hat{y} = \arg\max_{y_i}\; P(y_i)\prod_{j=1}^{n} P(x_j \mid y_i).
+    \label{eq:map}
+\end{equation}
+Como el denominador es el mismo para todas las clases, no cambia cuál es la mayor. Si se quieren probabilidades posteriores, se normalizan las puntuaciones dividiendo cada una entre la suma de todas.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Clasificar con Naive Bayes la instancia \textit{Outlook = Sunny, Temperature = Cool, Humidity = High, Windy = True}, calculando manualmente \parencite{tecnm2026_tema42}:
+
+\begin{enumerate}
+    \item las probabilidades a priori $P(\text{Play}=\text{Yes})$ y $P(\text{Play}=\text{No})$;
+    \item las probabilidades condicionales de cada atributo respecto a cada clase;
+    \item las probabilidades conjuntas multiplicadas según el modelo Naive Bayes;
+    \item la clase final asignada, explicando la decisión MAP.
+\end{enumerate}
+
+Los datos son los 14 registros del Weather Dataset de la Tabla~\ref{tab:datos}, tomada del cuaderno de trabajo.
+
+\begin{table}[H]
+\centering
+\caption{Jugar según el clima (Weather Dataset, Tabla 2.2 del cuaderno de trabajo \parencite{tecnm2026_tema42}).}
+\label{tab:datos}
+\footnotesize
+\begin{tabular}{rllllc}
+\hline
+\textbf{N.º} & \textbf{Outlook} & \textbf{Temperature} & \textbf{Humidity} & \textbf{Windy} & \textbf{Play} \\
+\hline
+1 & Sunny & Hot & High & False & No \\
+2 & Sunny & Hot & High & True & No \\
+3 & Overcast & Hot & High & False & Yes \\
+4 & Rainy & Mild & High & False & Yes \\
+5 & Rainy & Cool & Normal & False & Yes \\
+6 & Rainy & Cool & Normal & True & No \\
+7 & Overcast & Cool & Normal & True & Yes \\
+8 & Sunny & Mild & High & False & No \\
+9 & Sunny & Cool & Normal & False & Yes \\
+10 & Rainy & Mild & Normal & False & Yes \\
+11 & Sunny & Mild & Normal & True & Yes \\
+12 & Overcast & Mild & High & True & Yes \\
+13 & Overcast & Hot & Normal & False & Yes \\
+14 & Rainy & Mild & High & True & No \\
+\hline
+\end{tabular}
+\end{table}
+
+\section{Desarrollo}
+
+\subsection{Cálculo manual}
+
+\textbf{Paso 0: tabla de frecuencias.} Se cuentan los registros de cada clase (9 con Play = Yes y 5 con Play = No) y, dentro de cada clase, cuántas veces aparece cada valor de cada atributo. La Tabla~\ref{tab:frecuencias} contiene todos los conteos; los usados en esta instancia están en negritas.
+
+\begin{table}[H]
+\centering
+\caption{Frecuencias de cada valor de atributo por clase. En negritas, los valores de la instancia a clasificar.}
+\label{tab:frecuencias}
+\begin{tabular}{llcc}
+\hline
+\textbf{Atributo} & \textbf{Valor} & \textbf{Play = Yes (9)} & \textbf{Play = No (5)} \\
+\hline
+Outlook & \textbf{Sunny} & \textbf{2} & \textbf{3} \\
+ & Overcast & 4 & 0 \\
+ & Rainy & 3 & 2 \\
+\hline
+Temperature & Hot & 2 & 2 \\
+ & Mild & 4 & 2 \\
+ & \textbf{Cool} & \textbf{3} & \textbf{1} \\
+\hline
+Humidity & \textbf{High} & \textbf{3} & \textbf{4} \\
+ & Normal & 6 & 1 \\
+\hline
+Windy & False & 6 & 2 \\
+ & \textbf{True} & \textbf{3} & \textbf{3} \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Paso 1: probabilidades a priori.} Con la ecuación de la frecuencia de cada clase:
+\[
+P(\text{Yes}) = \frac{9}{14} = 0.6429, \qquad P(\text{No}) = \frac{5}{14} = 0.3571.
+\]
+
+\textbf{Paso 2: probabilidades condicionales.} Cada una es el conteo de la Tabla~\ref{tab:frecuencias} dividido entre el número de registros de la clase:
+\begin{align*}
+P(\text{Sunny} \mid \text{Yes}) &= \tfrac{2}{9} = 0.2222, & P(\text{Sunny} \mid \text{No}) &= \tfrac{3}{5} = 0.6000,\\
+P(\text{Cool} \mid \text{Yes}) &= \tfrac{3}{9} = 0.3333, & P(\text{Cool} \mid \text{No}) &= \tfrac{1}{5} = 0.2000,\\
+P(\text{High} \mid \text{Yes}) &= \tfrac{3}{9} = 0.3333, & P(\text{High} \mid \text{No}) &= \tfrac{4}{5} = 0.8000,\\
+P(\text{True} \mid \text{Yes}) &= \tfrac{3}{9} = 0.3333, & P(\text{True} \mid \text{No}) &= \tfrac{3}{5} = 0.6000.
+\end{align*}
+
+\textbf{Paso 3: producto según Naive Bayes.} Se aplica la ecuación~\eqref{eq:nb} con $\mathbf{x} = (\text{Sunny}, \text{Cool}, \text{High}, \text{True})$:
+\begin{align*}
+\text{Puntuación}(\text{Yes}) &= \tfrac{9}{14} \times \tfrac{2}{9} \times \tfrac{3}{9} \times \tfrac{3}{9} \times \tfrac{3}{9} = \tfrac{1}{189} = 0.005291,\\
+\text{Puntuación}(\text{No}) &= \tfrac{5}{14} \times \tfrac{3}{5} \times \tfrac{1}{5} \times \tfrac{4}{5} \times \tfrac{3}{5} = \tfrac{18}{875} = 0.020571.
+\end{align*}
+
+\textbf{Paso 4: decisión MAP.} La puntuación de No (0.020571) es mayor que la de Yes (0.005291), así que, por la ecuación~\eqref{eq:map}, la clase asignada es \textbf{Play = No}. Para expresarlo como probabilidad, se normalizan las puntuaciones. Su suma es $0.025862$, proporcional a la evidencia $P(\mathbf{x})$:
+\[
+P(\text{Yes} \mid \mathbf{x}) = \frac{0.005291}{0.025862} = 0.2046, \qquad
+P(\text{No} \mid \mathbf{x}) = \frac{0.020571}{0.025862} = 0.7954.
+\]
+
+\subsection{Verificación y extensiones en Python}
+
+Los cálculos se repitieron en un script que usa fracciones exactas (\texttt{fractions.Fraction}), de modo que no se acumulan errores de redondeo, y se compararon con el clasificador \texttt{CategoricalNB} de \texttt{scikit-learn}, con un suavizado casi nulo ($\alpha = 10^{-10}$) para que coincida con el cálculo manual. Como extensiones se calculó (i) la versión con suavizado de Laplace y (ii) la razón de verosimilitud de cada atributo, para ver cuánto pesa cada uno en la decisión. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/1lYcCXjy5o8T_L1lVvNoHvjj6XXZklAka?usp=sharing}
+\end{center}
+
+\begin{codigo}[label=cod:datos]{Importaciones y Weather Dataset}
+# =============================================================================
+# Actividad 28: Cálculo manual de probabilidades en Naive Bayes
+# Tema 4.2: clasificación de una instancia del Weather Dataset (Tabla 2.2)
+# Ejecutar: python act28.py   (figura en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+from fractions import Fraction
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from sklearn.naive_bayes import CategoricalNB
+from sklearn.preprocessing import OrdinalEncoder
+
+pd.set_option('display.width', 120)
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+os.makedirs(os.path.join(BASE, 'img'), exist_ok=True)
+
+# ---- Weather Dataset (Tabla 2.2 del cuaderno de trabajo) ----------------------
+datos = pd.DataFrame([
+    ('Sunny', 'Hot', 'High', False, 'No'),      ('Sunny', 'Hot', 'High', True, 'No'),
+    ('Overcast', 'Hot', 'High', False, 'Yes'),  ('Rainy', 'Mild', 'High', False, 'Yes'),
+    ('Rainy', 'Cool', 'Normal', False, 'Yes'),  ('Rainy', 'Cool', 'Normal', True, 'No'),
+    ('Overcast', 'Cool', 'Normal', True, 'Yes'), ('Sunny', 'Mild', 'High', False, 'No'),
+    ('Sunny', 'Cool', 'Normal', False, 'Yes'),  ('Rainy', 'Mild', 'Normal', False, 'Yes'),
+    ('Sunny', 'Mild', 'Normal', True, 'Yes'),   ('Overcast', 'Mild', 'High', True, 'Yes'),
+    ('Overcast', 'Hot', 'Normal', False, 'Yes'), ('Rainy', 'Mild', 'High', True, 'No'),
+], columns=['Outlook', 'Temperature', 'Humidity', 'Windy', 'Play'])
+datos['Windy'] = datos['Windy'].map({True: 'True', False: 'False'})
+
+# Instancia a clasificar
+nueva = {'Outlook': 'Sunny', 'Temperature': 'Cool', 'Humidity': 'High', 'Windy': 'True'}
+atributos = list(nueva)
+clases = ['Yes', 'No']
+N = len(datos)
+
+\end{codigo}
+
+\begin{codigo}[label=cod:pasos]{Pasos 1 a 4 del cálculo}
+# ---- Paso 1: probabilidades a priori ------------------------------------------
+print("=== Paso 1: probabilidades a priori ===")
+priori = {}
+for c in clases:
+    n_c = int((datos['Play'] == c).sum())
+    priori[c] = Fraction(n_c, N)
+    print(f"P(Play={c}) = {n_c}/{N} = {float(priori[c]):.4f}")
+
+# ---- Paso 2: probabilidades condicionales de cada atributo dada la clase ------
+print("\n=== Paso 2: probabilidades condicionales ===")
+condicional = {c: {} for c in clases}
+for c in clases:
+    sub = datos[datos['Play'] == c]
+    for a in atributos:
+        k = int((sub[a] == nueva[a]).sum())
+        condicional[c][a] = Fraction(k, len(sub))
+        print(f"P({a}={nueva[a]} | Play={c}) = {k}/{len(sub)} = {float(condicional[c][a]):.4f}")
+
+# ---- Paso 3: producto Naive Bayes (numerador del teorema de Bayes) ------------
+print("\n=== Paso 3: puntuación de cada clase (verosimilitud x a priori) ===")
+puntuacion = {}
+for c in clases:
+    puntuacion[c] = priori[c]
+    for a in atributos:
+        puntuacion[c] *= condicional[c][a]
+    factores = ' x '.join(str(condicional[c][a]) for a in atributos)
+    print(f"Puntuación({c}) = {priori[c]} x {factores} = {puntuacion[c]} = {float(puntuacion[c]):.6f}")
+
+# ---- Paso 4: decisión MAP y probabilidades posteriores normalizadas ------------
+total = sum(puntuacion.values())
+posterior = {c: puntuacion[c] / total for c in clases}
+print("\n=== Paso 4: decisión MAP ===")
+print(f"Suma de puntuaciones (proporcional a P(x)) = {float(total):.6f}")
+for c in clases:
+    print(f"P(Play={c} | x) = {float(puntuacion[c]):.6f} / {float(total):.6f} = {float(posterior[c]):.4f}")
+clase_map = max(posterior, key=posterior.get)
+print(f"Clase asignada (MAP): Play = {clase_map}")
+
+\end{codigo}
+
+\begin{codigo}[label=cod:ext]{Verificación con scikit-learn y extensiones}
+# ---- Extensión 1: verificación con scikit-learn -------------------------------
+codificador = OrdinalEncoder()
+X = codificador.fit_transform(datos[atributos]).astype(int)
+modelo = CategoricalNB(alpha=1e-10)           # alpha casi cero: sin suavizado, igual que el cálculo manual
+modelo.fit(X, datos['Play'])
+x_nueva = codificador.transform(pd.DataFrame([nueva])).astype(int)
+prob = dict(zip(modelo.classes_, modelo.predict_proba(x_nueva)[0]))
+print("\n=== Verificación con CategoricalNB (alpha ~ 0) ===")
+print(f"P(Play=Yes | x) = {prob['Yes']:.4f},  P(Play=No | x) = {prob['No']:.4f},  predicción: {modelo.predict(x_nueva)[0]}")
+
+# ---- Extensión 2: suavizado de Laplace (alpha = 1) ----------------------------
+valores = {a: datos[a].nunique() for a in atributos}
+print("\n=== Extensión: suavizado de Laplace (alpha = 1) ===")
+laplace = {}
+for c in clases:
+    sub = datos[datos['Play'] == c]
+    laplace[c] = float(priori[c])
+    for a in atributos:
+        laplace[c] *= ((sub[a] == nueva[a]).sum() + 1) / (len(sub) + valores[a])
+suma = sum(laplace.values())
+for c in clases:
+    print(f"Puntuación({c}) = {laplace[c]:.6f};  P(Play={c} | x) = {laplace[c] / suma:.4f}")
+
+# ---- Extensión 3: peso de cada atributo en la decisión ------------------------
+print("\n=== Razón de verosimilitud por atributo: P(a | Yes) / P(a | No) ===")
+for a in atributos:
+    razon = float(condicional['Yes'][a] / condicional['No'][a])
+    print(f"{a} = {nueva[a]:<7}: {razon:.3f}")
+print(f"Razón de a priori P(Yes)/P(No) = {float(priori['Yes'] / priori['No']):.3f}")
+
+\end{codigo}
+
+\begin{codigo}[label=cod:fig]{Figura}
+# ---- Figura -------------------------------------------------------------------
+fig, ejes = plt.subplots(1, 2, figsize=(9.2, 3.6))
+ejes[0].bar(clases, [float(puntuacion[c]) for c in clases], color=['#0550AE', '#CF222E'])
+for i, c in enumerate(clases):
+    ejes[0].text(i, float(puntuacion[c]) + 0.0004, f'{float(puntuacion[c]):.4f}', ha='center')
+ejes[0].set_title('Puntuación sin normalizar')
+ejes[0].set_ylabel('P(x | Play) P(Play)')
+ejes[1].bar(clases, [float(posterior[c]) * 100 for c in clases], color=['#0550AE', '#CF222E'])
+for i, c in enumerate(clases):
+    ejes[1].text(i, float(posterior[c]) * 100 + 1.5, f'{float(posterior[c]):.1%}', ha='center')
+ejes[1].set_title('Probabilidad posterior')
+ejes[1].set_ylabel('P(Play | x) (%)')
+ejes[1].set_ylim(0, 100)
+for e in ejes:
+    e.grid(axis='y', alpha=0.3)
+plt.tight_layout()
+plt.savefig(os.path.join(BASE, 'img', 'posterior.png'), dpi=150)
+if EN_NOTEBOOK:
+    plt.show()
+plt.close()
+\end{codigo}
+
+\section{Resultados}
+
+\begin{consola}[label=out:pasos]{Ejecución de \texttt{act28.py}: pasos 1 a 4}
+=== Paso 1: probabilidades a priori ===
+P(Play=Yes) = 9/14 = 0.6429
+P(Play=No) = 5/14 = 0.3571
+
+=== Paso 2: probabilidades condicionales ===
+P(Outlook=Sunny | Play=Yes) = 2/9 = 0.2222
+P(Temperature=Cool | Play=Yes) = 3/9 = 0.3333
+P(Humidity=High | Play=Yes) = 3/9 = 0.3333
+P(Windy=True | Play=Yes) = 3/9 = 0.3333
+P(Outlook=Sunny | Play=No) = 3/5 = 0.6000
+P(Temperature=Cool | Play=No) = 1/5 = 0.2000
+P(Humidity=High | Play=No) = 4/5 = 0.8000
+P(Windy=True | Play=No) = 3/5 = 0.6000
+
+=== Paso 3: puntuación de cada clase (verosimilitud x a priori) ===
+Puntuación(Yes) = 9/14 x 2/9 x 1/3 x 1/3 x 1/3 = 1/189 = 0.005291
+Puntuación(No) = 5/14 x 3/5 x 1/5 x 4/5 x 3/5 = 18/875 = 0.020571
+
+=== Paso 4: decisión MAP ===
+Suma de puntuaciones (proporcional a P(x)) = 0.025862
+P(Play=Yes | x) = 0.005291 / 0.025862 = 0.2046
+P(Play=No | x) = 0.020571 / 0.025862 = 0.7954
+Clase asignada (MAP): Play = No
+\end{consola}
+
+Los resultados del script coinciden con el cálculo manual: puntuaciones de $1/189$ y $18/875$, probabilidades posteriores de 20.46\,\% y 79.54\,\% y clase asignada \textit{No}.
+
+\begin{consola}[label=out:ext]{Ejecución de \texttt{act28.py}: verificación y extensiones}
+=== Verificación con CategoricalNB (alpha ~ 0) ===
+P(Play=Yes | x) = 0.2046,  P(Play=No | x) = 0.7954,  predicción: No
+
+=== Extensión: suavizado de Laplace (alpha = 1) ===
+Puntuación(Yes) = 0.007084;  P(Play=Yes | x) = 0.2799
+Puntuación(No) = 0.018222;  P(Play=No | x) = 0.7201
+
+=== Razón de verosimilitud por atributo: P(a | Yes) / P(a | No) ===
+Outlook = Sunny  : 0.370
+Temperature = Cool   : 1.667
+Humidity = High   : 0.417
+Windy = True   : 0.556
+Razón de a priori P(Yes)/P(No) = 1.800
+\end{consola}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{img/posterior.png}
+\caption{Puntuaciones sin normalizar y probabilidades posteriores de cada clase.}
+\label{fig:posterior}
+\end{figure}
+
+\subsection{Interpretación de la decisión MAP}
+
+La clase \textit{No} gana por una razón de casi 4 a 1 ($0.020571/0.005291 = 3.89$). Esto resulta de dos fuerzas que se multiplican. La primera es la a priori: en los datos se juega más veces de las que no ($9/14$ frente a $5/14$), lo que favorece a \textit{Yes} con razón $1.8$. La segunda es la evidencia de los atributos, que favorece a \textit{No}: Sunny ($0.370$), High ($0.417$) y True ($0.556$) son más frecuentes entre los días en que no se juega, mientras que Cool ($1.667$) apoya a \textit{Yes}. El producto de las razones, $1.8 \times 0.370 \times 1.667 \times 0.417 \times 0.556 = 0.257$, equivale a $0.005291/0.020571$, es decir, aproximadamente 1/4. La conclusión es que la evidencia de los atributos supera a la a priori.
+
+La decisión MAP elige solo la clase más probable, pero la probabilidad posterior dice qué tan firme es: 79.5\,\% para \textit{No} indica una decisión clara, aunque no segura. El 20.5\,\% restante recuerda que una fracción de los días con estas condiciones sí se juega.
+
+\subsection{Cuidado con el supuesto de independencia y los ceros}
+
+El método supone que, dada la clase, los atributos son independientes. En un conjunto de datos de 14 registros no es posible comprobarlo, y en datos reales es raro que se cumpla del todo; por eso las probabilidades posteriores de Naive Bayes suelen ser orientativas, aunque la clase asignada suele ser acertada. Un segundo cuidado es que una frecuencia cero anula todo el producto. Aquí ocurre con Overcast y la clase No (0 de 5): cualquier día nublado se clasificaría como \textit{Yes} sin importar los demás atributos. La instancia de la actividad no tiene ese problema. Con el suavizado de Laplace, que suma 1 a cada conteo, las probabilidades posteriores pasan a 28.0\,\% para \textit{Yes} y 72.0\,\% para \textit{No}. Cambian los valores, pero la clase asignada no. El suavizado no forma parte del tema; se incluye solo como extensión.
+
+\section{Conclusiones}
+
+Con las probabilidades estimadas por conteo, Naive Bayes clasificó la instancia \textit{(Sunny, Cool, High, True)} como \textit{Play = No}, con probabilidad posterior de 79.5\,\%. El cálculo manual se hizo en cuatro pasos (a priori, condicionales, producto y decisión MAP) y coincidió exactamente con las fracciones calculadas en Python y con \texttt{scikit-learn}. La decisión resulta de combinar la a priori, que favorece a \textit{Yes}, con la evidencia de los atributos, que favorece a \textit{No} con más fuerza. La actividad muestra que Naive Bayes es muy fácil de calcular, porque solo requiere conteos, y que sus límites son el supuesto de independencia y la sensibilidad a frecuencias nulas.
+
+\referencias
+
+\end{document}

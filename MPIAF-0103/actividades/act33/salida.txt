@@ -1,0 +1,26 @@
+=== Accuracy por partición (cv = 5) ===
+GaussianNB         [0.9333, 0.9667, 0.9333, 0.9333, 1.0]   media = 0.9533, desv. = 0.0267
+SVC                [0.9667, 0.9667, 0.9667, 0.9333, 1.0]   media = 0.9667, desv. = 0.0211
+Árbol de decisión  [0.9667, 0.9667, 0.9, 0.9667, 1.0]   media = 0.9600, desv. = 0.0327
+
+Mejor accuracy promedio: SVC (0.9667)
+Diferencia entre el mejor y el peor promedio: 0.0133 (equivale a 2.0 flores de 150)
+
+=== Listas para copiar en la Actividad 34 ===
+scores_nb  = [0.9333, 0.9667, 0.9333, 0.9333, 1.0]
+scores_svm = [0.9667, 0.9667, 0.9667, 0.9333, 1.0]
+scores_dt  = [0.9667, 0.9667, 0.9, 0.9667, 1.0]
+
+=== Extensión 1: accuracy y F1 macro (cv = 5) ===
+           Modelo  Accuracy  F1 macro  Tiempo de ajuste (ms)
+       GaussianNB    0.9533    0.9530                 0.4088
+              SVC    0.9667    0.9666                 0.6150
+Árbol de decisión    0.9600    0.9599                 0.6247
+
+=== Extensión 2: validación cruzada repetida (10 repeticiones de 5 particiones = 50 scores) ===
+GaussianNB         media = 0.9547, desv. = 0.0345, mín = 0.8667, máx = 1.0000
+SVC                media = 0.9680, desv. = 0.0298, mín = 0.9000, máx = 1.0000
+Árbol de decisión  media = 0.9387, desv. = 0.0424, mín = 0.8333, máx = 1.0000
+
+=== Extensión 3: árbol de decisión con 20 semillas distintas (cv = 5) ===
+Accuracy promedio: media = 0.9617, mín = 0.9533, máx = 0.9667

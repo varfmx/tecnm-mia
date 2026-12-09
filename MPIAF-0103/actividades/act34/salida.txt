@@ -1,0 +1,27 @@
+=== Ejemplo del documento ===
+Estadístico de Friedman: 10.0000, p-value: 0.0067
+Hay diferencias significativas entre modelos.
+
+=== Prueba de Friedman con los scores de la Actividad 33 ===
+Estadístico de Friedman: 1.4000, p-value: 0.4966
+No se detectan diferencias estadísticamente significativas.
+
+=== Extensión 1: rangos por partición (1 = mejor) ===
+Partición         GaussianNB                SVC  Árbol de decisión
+    1                    3.0                1.5                1.5
+    2                    2.0                2.0                2.0
+    3                    2.0                1.0                3.0
+    4                    2.5                2.5                1.0
+    5                    2.0                2.0                2.0
+Rango medio               2.30               1.80               1.90
+
+Estadístico a mano: sin corrección = 0.7000, con corrección por empates = 1.4000
+
+=== Extensión 2: valor mínimo posible del p-value con N = 5 y k = 3 ===
+Estadístico máximo = 10.0000, p-value mínimo = 0.0067
+
+=== Extensión 3: diferencia crítica de Nemenyi (alfa = 0.05) ===
+q_alfa = 2.344, diferencia crítica = 1.483 rangos
+       GaussianNB frente a SVC              : diferencia de rangos = 0.50  -> no significativa
+       GaussianNB frente a Árbol de decisión: diferencia de rangos = 0.40  -> no significativa
+              SVC frente a Árbol de decisión: diferencia de rangos = 0.10  -> no significativa

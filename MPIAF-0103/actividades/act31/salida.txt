@@ -1,0 +1,31 @@
+=== Paso 1: probabilidades ===
+P(cáncer)      = 0.00008      P(¬cáncer)      = 0.99992
+P(⊕|cáncer)    = 0.98         P(⊝|cáncer)    = 0.02
+P(⊕|¬cáncer)   = 0.03         P(⊝|¬cáncer)   = 0.97
+
+=== Paso 2: Teorema de Bayes ===
+P(⊕|cáncer) P(cáncer)    = 0.0000784
+P(⊕|¬cáncer) P(¬cáncer)  = 0.0299976
+P(⊕) = 0.0300760
+1. P(cáncer | ⊕)   = 0.0000784 / 0.0300760 = 0.002607  (0.2607%)
+2. P(¬cáncer | ⊕)  = 0.0299976 / 0.0300760 = 0.997393  (99.7393%)
+Suma = 1.0
+
+=== Paso 3: interpretación ===
+De cada positivo, solo 1 de 384 tiene cáncer
+Con 1,000,000 personas: 80 con cáncer (78.4 dan positivo) y 999,920 sin cáncer (29,998 dan positivo)
+Razón de verosimilitud del positivo: 32.7  (multiplica las probabilidades a favor)
+Con resultado negativo: P(cáncer | ⊝) = 1.65e-06  (casi descartado)
+
+=== Extensión: pruebas adicionales positivas (supuestas independientes) ===
+Después de 0 positivo(s): P(cáncer) = 0.000080 (0.0080%)
+Después de 1 positivo(s): P(cáncer) = 0.002607 (0.2607%)
+Después de 2 positivo(s): P(cáncer) = 0.078660 (7.8660%)
+Después de 3 positivo(s): P(cáncer) = 0.736074 (73.6074%)
+
+=== Extensión: P(cáncer | ⊕) según la prevalencia ===
+Prevalencia   0.008%: P(cáncer | ⊕) = 0.2607%
+Prevalencia   0.080%: P(cáncer | ⊕) = 2.5488%
+Prevalencia   0.800%: P(cáncer | ⊕) = 20.8511%
+Prevalencia   5.000%: P(cáncer | ⊕) = 63.2258%
+Prevalencia  20.000%: P(cáncer | ⊕) = 89.0909%

@@ -1,0 +1,32 @@
+=== Código base ===
+Accuracy: 1.0
+Log-loss: 0.04481178832054217
+
+=== Extensión 1: significado de accuracy = 1.0 ===
+Instancias de prueba: 45; cada error restaría 0.0222 al accuracy
+Intervalo de confianza exacto del 95 % para el accuracy: [0.9213, 1.0000]
+200 particiones 70/30: accuracy medio = 0.9534 (desv. 0.0286), mín = 0.8667, máx = 1.0000
+Particiones con accuracy = 1.0: 24 de 200 (12.0%)
+Log-loss medio = 0.1423 (desv. 0.0874), mín = 0.0119, máx = 0.4072
+
+=== Extensión 2: significado de log-loss = 0.0448 ===
+Probabilidad media asignada a la clase correcta: 0.9632
+Probabilidad mínima asignada a la clase correcta: 0.5293
+Instancias con probabilidad correcta < 0.99: 11 de 45
+Log-loss de una predicción al azar (1/3 por clase): 1.0986
+exp(-log-loss) = 0.9562  (probabilidad geométrica media de la clase correcta)
+
+=== Extensión 3: otras métricas ===
+F1 macro: 1.0000
+AUC-ROC (uno contra el resto): 1.0000
+Brier score multiclase: 0.0229
+Matriz de confusión:
+[[16  0  0]
+ [ 0 18  0]
+ [ 0  0 11]]
+
+=== Extensión 4: entrenamiento frente a prueba (partición con random_state = 0) ===
+GaussianNB         accuracy entrenamiento = 0.9429, prueba = 1.0000
+Árbol de decisión  accuracy entrenamiento = 1.0000, prueba = 0.9778
+GaussianNB: log-loss entrenamiento = 0.1412, prueba = 0.0448
+Validación cruzada (5 particiones): accuracy = 0.9533 (desv. 0.0267), log-loss = 0.1354

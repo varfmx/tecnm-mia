@@ -1,0 +1,413 @@
+%% =======================================================
+%% Actividad 34: Comparación de modelos con la prueba de Friedman
+%%
+%% Compilar desde actividades/: ./compilar.sh act34
+%% Las figuras de img/ se generan con: python act34.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {⊕}{{$\oplus$}}1 {⊝}{{$\ominus$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {⊕}{{$\oplus$}}1 {⊝}{{$\ominus$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.4 Validación Estadística del Desempeño de Modelos Bayesianos \\ Actividad 34 - Comparación de modelos con la prueba de Friedman}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+En la actividad anterior, la validación cruzada de 5 particiones dio accuracies promedio de 0.9667 (SVC), 0.9600 (árbol de decisión) y 0.9533 (GaussianNB) en Iris. Los promedios son distintos, pero la diferencia es pequeña frente a la variabilidad entre particiones, y no se sabe si se debe a una superioridad real de un modelo o al azar. Para comprobarlo, el tema propone usar pruebas de hipótesis sobre los resultados obtenidos en múltiples particiones, de modo que la elección del mejor modelo se base en evidencia estadística y no en diferencias circunstanciales \parencite{tecnm2026_tema44}.
+
+En esta actividad se aplica la prueba de Friedman, una prueba no paramétrica para comparar tres o más modelos sobre múltiples particiones \parencite{tecnm2026_tema44}. Se usa \texttt{friedmanchisquare()} de \texttt{scipy.stats} con los scores de la Actividad 33, se obtienen el estadístico y el p-value, y se interpreta el resultado. Como extensión, se muestran los rangos en los que se basa la prueba, el menor p-value que podría obtenerse con estos datos y la diferencia crítica de Nemenyi.
+
+\section{Marco conceptual}
+
+\subsection{Pruebas para comparar modelos}
+
+Para decidir si un modelo es estadísticamente mejor que otro, se comparan sus resultados (accuracy, F1, etc.) en múltiples particiones de los datos con una prueba de hipótesis. La Tabla~\ref{tab:pruebas} resume las pruebas que presenta el tema.
+
+\begin{table}[H]
+\centering
+\caption{Pruebas de hipótesis para comparar modelos \parencite{tecnm2026_tema44}.}
+\label{tab:pruebas}
+\begin{tabular}{p{4.2cm}p{10cm}}
+\hline
+\textbf{Prueba} & \textbf{Uso} \\
+\hline
+t-test pareado & Comparar dos modelos sobre varias particiones (supone normalidad). \\
+Wilcoxon signed-rank & Comparar dos modelos sin asumir normalidad. \\
+Friedman & Comparar 3 o más modelos sobre múltiples particiones. \\
+Nemenyi (post-hoc) & Comparar pares de modelos tras Friedman, si este indica diferencias significativas. \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{Prueba de Friedman}
+
+La prueba de Friedman es la alternativa no paramétrica al análisis de varianza de medidas repetidas \parencite{tecnm2026_documento_fuente}. Se aplica cuando los mismos sujetos o, aquí, las mismas particiones de los datos se evalúan con varios modelos. Sus hipótesis son:
+\begin{itemize}
+    \item $H_0$: todos los modelos tienen el mismo desempeño.
+    \item $H_1$: al menos un modelo difiere de los demás.
+\end{itemize}
+
+No compara los valores del accuracy sino sus \textbf{rangos}: en cada partición se ordenan los $k$ modelos (rango 1 para el mejor), y los empates reciben el rango promedio. Con $N$ particiones y $R_j$ la suma de los rangos del modelo $j$, el estadístico es
+\begin{equation}
+    \chi_F^2 = \frac{12}{N\,k\,(k+1)} \sum_{j=1}^{k} R_j^2 - 3N(k+1),
+    \label{eq:friedman}
+\end{equation}
+que, bajo $H_0$, sigue aproximadamente una distribución $\chi^2$ con $k-1$ grados de libertad. Si todos los modelos fueran equivalentes, cada uno tendría un rango medio de $(k+1)/2$. En \texttt{scipy} se aplica una corrección cuando hay empates.
+
+\subsection{Criterio de decisión}
+
+Con un nivel de significancia de 5\,\%, el tema establece \parencite{tecnm2026_tema44}:
+\begin{itemize}
+    \item Si $p < 0.05$, hay diferencias significativas entre los modelos.
+    \item Si $p \geq 0.05$, no se detectan diferencias significativas, y los modelos tienen un desempeño similar.
+\end{itemize}
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Aplicar una prueba estadística no paramétrica (Friedman) para determinar si existen diferencias significativas entre varios modelos de clasificación evaluados mediante validación cruzada \parencite{tecnm2026_tema44}. Pasos:
+
+\begin{enumerate}
+    \item Copiar el código de \texttt{ejemplo\_validacion2.py}.
+    \item Sustituir las listas \texttt{scores\_nb}, \texttt{scores\_svm} y \texttt{scores\_dt} por las obtenidas en la actividad anterior.
+    \item Usar \texttt{friedmanchisquare()} de \texttt{scipy.stats} para calcular el estadístico de Friedman y su p-value.
+    \item Interpretar el resultado con el criterio $p < 0.05$.
+    \item Concluir qué modelo muestra un desempeño estadísticamente mejor.
+\end{enumerate}
+
+\section{Desarrollo}
+
+El script \texttt{act34.py} contiene primero el código del documento con sus listas de ejemplo, después las mismas instrucciones con los scores de la Actividad 33 (Tabla~\ref{tab:scores}) y por último las extensiones. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/1tmEqwcz0YD6q6fYFljkmEx_k4jg-7ZgX?usp=sharing}
+\end{center}
+
+\begin{table}[H]
+\centering
+\caption{Scores de la Actividad 33 (accuracy, cv = 5), usados en la prueba.}
+\label{tab:scores}
+\begin{tabular}{lccccc}
+\hline
+\textbf{Modelo} & \textbf{P1} & \textbf{P2} & \textbf{P3} & \textbf{P4} & \textbf{P5} \\
+\hline
+GaussianNB (\texttt{scores\_nb}) & 0.9333 & 0.9667 & 0.9333 & 0.9333 & 1.0000 \\
+SVC (\texttt{scores\_svm}) & 0.9667 & 0.9667 & 0.9667 & 0.9333 & 1.0000 \\
+Árbol de decisión (\texttt{scores\_dt}) & 0.9667 & 0.9667 & 0.9000 & 0.9667 & 1.0000 \\
+\hline
+\end{tabular}
+\end{table}
+
+\begin{codigo}[label=cod:base]{Código base del documento y prueba con los scores de la Actividad 33}
+# =============================================================================
+# Actividad 34: Comparación de modelos con la prueba de Friedman
+# Tema 4.4: friedmanchisquare() sobre los scores de la Actividad 33 (cv = 5, Iris)
+# Ejecutar: python act34.py   (figura en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy.stats import friedmanchisquare, rankdata, studentized_range
+
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+os.makedirs(os.path.join(BASE, 'img'), exist_ok=True)
+
+# ---- Código base del documento (ejemplo_validacion2.py) -----------------------------
+# Resultados de ejemplo del documento
+scores_nb = [0.93, 0.92, 0.91, 0.94, 0.90]
+scores_svm = [0.94, 0.94, 0.93, 0.95, 0.91]
+scores_dt = [0.91, 0.89, 0.90, 0.88, 0.89]
+
+# Prueba de Friedman
+stat, p = friedmanchisquare(scores_nb, scores_svm, scores_dt)
+print("=== Ejemplo del documento ===")
+print(f"Estadístico de Friedman: {stat:.4f}, p-value: {p:.4f}")
+if p < 0.05:
+    print("Hay diferencias significativas entre modelos.")
+else:
+    print("No se detectan diferencias estadísticamente significativas.")
+
+# ---- Actividad: scores obtenidos en la Actividad 33 (Iris, cv = 5) ---------------------
+# Se sustituyen las listas del ejemplo por las obtenidas con cross_val_score en la Actividad 33
+scores_nb = [0.9333, 0.9667, 0.9333, 0.9333, 1.0]
+scores_svm = [0.9667, 0.9667, 0.9667, 0.9333, 1.0]
+scores_dt = [0.9667, 0.9667, 0.9, 0.9667, 1.0]
+
+stat, p = friedmanchisquare(scores_nb, scores_svm, scores_dt)
+print("\n=== Prueba de Friedman con los scores de la Actividad 33 ===")
+print(f"Estadístico de Friedman: {stat:.4f}, p-value: {p:.4f}")
+if p < 0.05:
+    print("Hay diferencias significativas entre modelos.")
+else:
+    print("No se detectan diferencias estadísticamente significativas.")
+
+\end{codigo}
+
+\begin{codigo}[label=cod:ext]{Extensiones: rangos, p-value mínimo y diferencia crítica de Nemenyi}
+# ---- Extensión 1: rangos por partición y rango promedio -------------------------------
+# Friedman no compara los valores sino los rangos: en cada partición se ordenan los modelos
+# (rango 1 = mejor accuracy; los empates reciben el rango promedio).
+modelos = ['GaussianNB', 'SVC', 'Árbol de decisión']
+M = np.array([scores_nb, scores_svm, scores_dt]).T          # filas = particiones, columnas = modelos
+rangos = np.array([rankdata(-fila) for fila in M])           # -fila: el mayor accuracy recibe el rango 1
+print("\n=== Extensión 1: rangos por partición (1 = mejor) ===")
+print("Partición  " + "  ".join(f"{m:>17}" for m in modelos))
+for i, r in enumerate(rangos, start=1):
+    print(f"{i:^9}  " + "  ".join(f"{x:>17.1f}" for x in r))
+rango_medio = rangos.mean(axis=0)
+print("Rango medio" + " " * 0 + "  " + "  ".join(f"{x:>17.2f}" for x in rango_medio))
+N, k = M.shape
+
+# Estadístico de Friedman a mano, con la corrección por empates que aplica scipy
+S = rangos.sum(axis=0)
+q = 12 / (N * k * (k + 1)) * np.sum(S ** 2) - 3 * N * (k + 1)
+empates = sum((t ** 3 - t) for fila in M for t in np.unique(fila, return_counts=True)[1])
+corr = 1 - empates / (N * (k ** 3 - k))
+print(f"\nEstadístico a mano: sin corrección = {q:.4f}, con corrección por empates = {q / corr:.4f}")
+
+# ---- Extensión 2: ¿qué tan lejos está el p-value de ser significativo? ----------------
+# Con N = 5 particiones y k = 3 modelos, el mayor estadístico posible (los mismos rangos en
+# las 5 particiones) es 10, y es el que ocurre en el ejemplo del documento.
+perfecto = friedmanchisquare([1, 2, 3, 4, 5], [2, 3, 4, 5, 6], [3, 4, 5, 6, 7])
+print("\n=== Extensión 2: valor mínimo posible del p-value con N = 5 y k = 3 ===")
+print(f"Estadístico máximo = {perfecto.statistic:.4f}, p-value mínimo = {perfecto.pvalue:.4f}")
+
+# ---- Extensión 3: diferencia crítica de Nemenyi ----------------------------------------
+# Si Friedman fuera significativo, el post-hoc de Nemenyi diría qué pares difieren: dos modelos
+# son distintos si la diferencia de sus rangos medios supera DC = q_alfa * sqrt(k (k+1) / (6 N)).
+q_alfa = studentized_range.ppf(0.95, k, 10_000) / np.sqrt(2)
+dc = q_alfa * np.sqrt(k * (k + 1) / (6 * N))
+print("\n=== Extensión 3: diferencia crítica de Nemenyi (alfa = 0.05) ===")
+print(f"q_alfa = {q_alfa:.3f}, diferencia crítica = {dc:.3f} rangos")
+for i in range(k):
+    for j in range(i + 1, k):
+        d = abs(rango_medio[i] - rango_medio[j])
+        print(f"{modelos[i]:>17} frente a {modelos[j]:<17}: diferencia de rangos = {d:.2f}  -> {'significativa' if d > dc else 'no significativa'}")
+
+\end{codigo}
+
+\begin{codigo}[label=cod:fig]{Figura}
+# ---- Figura ------------------------------------------------------------------------------
+plt.figure(figsize=(6.4, 3.4))
+orden = np.argsort(rango_medio)
+y_pos = np.arange(k)
+plt.barh(y_pos, rango_medio[orden], color=['#0550AE', '#1A7F37', '#CF222E'])
+plt.yticks(y_pos, [modelos[i] for i in orden])
+plt.gca().invert_yaxis()
+for yy, v in zip(y_pos, rango_medio[orden]):
+    plt.text(v + 0.03, yy, f'{v:.2f}', va='center')
+plt.axvline(2, color='k', lw=0.8, ls='--')
+plt.text(2.02, k - 0.45, 'rango medio\nbajo la hipótesis nula', fontsize=8)
+plt.xlim(0, 3)
+plt.xlabel('Rango medio (1 = mejor accuracy)')
+plt.title('Rangos medios de Friedman (Actividad 33)')
+plt.tight_layout()
+plt.savefig(os.path.join(BASE, 'img', 'rangos.png'), dpi=150)
+if EN_NOTEBOOK:
+    plt.show()
+plt.close()
+\end{codigo}
+
+\section{Resultados}
+
+\begin{consola}[label=out:base]{Ejecución de \texttt{act34.py}: ejemplo del documento y scores de la Actividad 33}
+=== Ejemplo del documento ===
+Estadístico de Friedman: 10.0000, p-value: 0.0067
+Hay diferencias significativas entre modelos.
+
+=== Prueba de Friedman con los scores de la Actividad 33 ===
+Estadístico de Friedman: 1.4000, p-value: 0.4966
+No se detectan diferencias estadísticamente significativas.
+
+\end{consola}
+
+\textbf{Ejemplo del documento.} Con las listas de ejemplo, el estadístico es 10.0 y el p-value es 0.0067, igual al del documento: como $0.0067 < 0.05$, hay diferencias significativas entre los modelos \parencite{tecnm2026_tema44}.
+
+\textbf{Scores de la Actividad 33.} El estadístico de Friedman es \textbf{1.4} y el p-value es \textbf{0.4966}. Como $0.4966 \geq 0.05$, \textbf{no se detectan diferencias estadísticamente significativas} entre los modelos.
+
+\subsection{Extensiones}
+
+\begin{consola}[label=out:ext]{Ejecución de \texttt{act34.py}: extensiones}
+=== Extensión 1: rangos por partición (1 = mejor) ===
+Partición         GaussianNB                SVC  Árbol de decisión
+    1                    3.0                1.5                1.5
+    2                    2.0                2.0                2.0
+    3                    2.0                1.0                3.0
+    4                    2.5                2.5                1.0
+    5                    2.0                2.0                2.0
+Rango medio               2.30               1.80               1.90
+
+Estadístico a mano: sin corrección = 0.7000, con corrección por empates = 1.4000
+
+=== Extensión 2: valor mínimo posible del p-value con N = 5 y k = 3 ===
+Estadístico máximo = 10.0000, p-value mínimo = 0.0067
+
+=== Extensión 3: diferencia crítica de Nemenyi (alfa = 0.05) ===
+q_alfa = 2.344, diferencia crítica = 1.483 rangos
+       GaussianNB frente a SVC              : diferencia de rangos = 0.50  -> no significativa
+       GaussianNB frente a Árbol de decisión: diferencia de rangos = 0.40  -> no significativa
+              SVC frente a Árbol de decisión: diferencia de rangos = 0.10  -> no significativa
+\end{consola}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{img/rangos.png}
+\caption{Rango medio de cada modelo (1 = mejor accuracy). La línea punteada es el rango medio esperado si los modelos fueran equivalentes.}
+\label{fig:rangos}
+\end{figure}
+
+\section{Interpretación}
+
+\textbf{Resultado de la prueba.} Con $p = 0.4966 \geq 0.05$ no se rechaza $H_0$: los datos no aportan evidencia de que los tres modelos tengan un desempeño distinto. El estadístico (1.4) es bajo respecto del máximo posible con estos datos (10), y un valor así se obtendría por azar casi en la mitad de los casos si los modelos fueran equivalentes.
+
+\textbf{Qué muestran los rangos.} SVC tiene el mejor rango medio (1.80), seguido del árbol de decisión (1.90) y de GaussianNB (2.30), el mismo orden que el de los promedios de accuracy. Pero las diferencias entre rangos medios son de 0.1 a 0.5, mucho menores que la diferencia crítica de Nemenyi (1.48), de modo que ningún par de modelos sería distinto aun si Friedman hubiera sido significativo. Además, en dos de las cinco particiones (la 2 y la 5) los tres modelos empataron, y esas particiones no aportan información para distinguirlos.
+
+\textbf{Contraste con el ejemplo del documento.} El p-value de 0.0067 del ejemplo es el menor que se puede obtener con 5 particiones y 3 modelos, porque ocurre cuando el orden de los modelos es el mismo en las 5 particiones. En el ejemplo, SVM es siempre mejor que NB y NB mejor que el árbol. En nuestros datos el orden cambia de una partición a otra (el árbol es el mejor en la partición 4 y el peor en la 3), así que no hay un modelo que gane de forma consistente.
+
+\textbf{Limitaciones.} La prueba tiene poca potencia aquí. Solo hay cinco particiones, y con tan pocos bloques solo diferencias muy consistentes pueden ser significativas. Además, las particiones de una validación cruzada comparten datos de entrenamiento, de modo que no son totalmente independientes y el p-value debe tomarse como aproximado. Por último, que no se detecte una diferencia no prueba que los modelos sean iguales, solo que estos datos no alcanzan para distinguirlos.
+
+\textbf{Conclusión sobre el mejor modelo.} \textbf{Ningún modelo muestra un desempeño estadísticamente mejor} que los otros en Iris con esta validación. SVC tiene el mejor promedio (0.9667) y el mejor rango medio (1.80), pero la diferencia no es significativa. En la práctica, los tres son equivalentes para este conjunto, y la elección puede basarse en otros criterios: GaussianNB es el más simple y entrega probabilidades de forma natural, mientras que SVC es ligeramente más preciso en promedio.
+
+\section{Conclusiones}
+
+La prueba de Friedman sobre los scores de la Actividad 33 dio un estadístico de 1.4 y un p-value de 0.4966, mayor que 0.05, por lo que no se detectan diferencias estadísticamente significativas entre GaussianNB, SVC y el árbol de decisión en Iris. El mejor promedio de SVC es compatible con el azar, y los rangos y la diferencia crítica de Nemenyi (1.48) lo confirman. La actividad muestra por qué no basta con comparar promedios: una diferencia de un par de flores entre modelos puede ser solo variación entre particiones, y una prueba estadística permite no afirmar más de lo que los datos respaldan.
+
+\referencias
+
+\end{document}

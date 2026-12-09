@@ -1,0 +1,405 @@
+%% =======================================================
+%% Actividad 32: Ejemplo básico de validación de un modelo bayesiano con Iris
+%%
+%% Compilar desde actividades/: ./compilar.sh act32
+%% Las figuras de img/ se generan con: python act32.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {⊕}{{$\oplus$}}1 {⊝}{{$\ominus$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {⊕}{{$\oplus$}}1 {⊝}{{$\ominus$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.4 Validación Estadística del Desempeño de Modelos Bayesianos \\ Actividad 32 - Ejemplo básico de validación de un modelo \\ bayesiano con el dataset Iris}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+Los modelos bayesianos como Naive Bayes predicen una distribución de probabilidad para cada clase, por lo que pueden evaluarse con las métricas estándar de clasificación y también con métricas específicas para modelos probabilísticos, como el log-loss \parencite{tecnm2026_tema44}. Evaluar solo con el accuracy deja fuera una parte de la información: dice cuántas veces acertó el modelo, pero no qué tan seguras o bien calibradas eran sus probabilidades.
+
+En esta actividad se ejecuta el ejemplo básico de validación del documento: un \texttt{GaussianNB} sobre el conjunto Iris, evaluado con accuracy y log-loss \parencite{tecnm2026_tema44}. Después se analiza qué significan los dos resultados (accuracy $= 1.0$ y log-loss $= 0.0448$) y se reflexiona sobre las posibles causas de sobreajuste y la importancia de usar más métricas. Para sustentar la reflexión se agregan experimentos que el documento no incluye: repetir la partición con muchas semillas, calcular otras métricas y comparar entrenamiento con prueba.
+
+\section{Marco conceptual}
+
+\subsection{Accuracy y log-loss}
+
+El \textbf{accuracy} es la proporción de aciertos sobre el total de predicciones, y sirve para evaluar el desempeño global. El \textbf{log-loss} (pérdida logarítmica) penaliza las predicciones poco seguras o erróneas con probabilidad, y es la métrica apropiada para modelos que entregan probabilidades, como los bayesianos \parencite{tecnm2026_tema44,tecnm2026_documento_fuente}. Para $N$ instancias y $K$ clases, con $p_{i,k}$ la probabilidad que el modelo asigna a la clase $k$ para la instancia $i$ y $y_{i,k}$ igual a 1 si $k$ es la clase real y 0 si no:
+\begin{equation}
+    \text{log-loss} = -\frac{1}{N}\sum_{i=1}^{N}\sum_{k=1}^{K} y_{i,k}\,\ln p_{i,k} = -\frac{1}{N}\sum_{i=1}^{N}\ln p_{i,\,\text{real}}.
+    \label{eq:logloss}
+\end{equation}
+Es decir, el promedio de $-\ln$ de la probabilidad asignada a la clase correcta. Vale 0 si el modelo asigna probabilidad 1 a la clase correcta en todos los casos, y crece cuanto menor es esa probabilidad. Un log-loss cercano a 0 es excelente \parencite{tecnm2026_documento_fuente}.
+
+\subsection{Sobreajuste y conjuntos de prueba pequeños}
+
+Un accuracy de 1.0 parece ideal, pero puede ocultar problemas si el conjunto de prueba es muy pequeño o poco diverso, o si hay sobreajuste (\textit{overfitting}), es decir, si el modelo se ajusta tanto a los datos de entrenamiento que no generaliza \parencite{tecnm2026_tema44,tecnm2026_documento_fuente}. Por eso conviene evaluar con más de una métrica y en más de una partición.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Aplicar un modelo bayesiano (Naive Bayes) sobre el conjunto Iris, ver cómo se evalúa su desempeño con métricas de clasificación (accuracy) y probabilísticas (log-loss), e interpretar los resultados \parencite{tecnm2026_tema44}. Pasos:
+
+\begin{enumerate}
+    \item Copiar el código del ejemplo en \texttt{ejemplo\_accuracy\_log\_loss.py}.
+    \item Ejecutar el script, que carga Iris, divide en entrenamiento y prueba, entrena un \texttt{GaussianNB()} y calcula accuracy y log-loss.
+    \item Analizar qué significa que el accuracy sea 1.0 y qué implica que el log-loss sea 0.0448.
+    \item Reflexionar sobre posibles causas de sobreajuste y la importancia de usar más métricas que solo el accuracy.
+\end{enumerate}
+
+El conjunto Iris tiene 150 flores de tres especies (setosa, versicolor y virginica) descritas con cuatro medidas de pétalos y sépalos \parencite{fisher1936,tecnm2026_documento_fuente}.
+
+\section{Desarrollo}
+
+El script \texttt{act32.py} contiene primero el código del documento, sin cambios, y después las extensiones para el análisis. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/1RdXa-NYX6pnYSBr0mmkHgoglLG21r2Ds?usp=sharing}
+\end{center}
+
+\begin{codigo}[label=cod:base]{Importaciones y código base del documento}
+# =============================================================================
+# Actividad 32: Ejemplo básico de validación de un modelo bayesiano con el dataset Iris
+# Tema 4.4: accuracy y log-loss de GaussianNB, y análisis de su confiabilidad
+# Ejecutar: python act32.py   (figuras en img/; también funciona en Google Colab)
+# =============================================================================
+import os
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.stats import binomtest
+from sklearn.datasets import load_iris
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, log_loss,
+                             roc_auc_score)
+from sklearn.model_selection import cross_validate, train_test_split
+from sklearn.naive_bayes import GaussianNB
+from sklearn.tree import DecisionTreeClassifier
+
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+os.makedirs(os.path.join(BASE, 'img'), exist_ok=True)
+
+
+def guardar(nombre):
+    """Guarda la figura actual en la carpeta img/ y la muestra si se ejecuta en un notebook."""
+    plt.tight_layout()
+    plt.savefig(os.path.join(BASE, 'img', nombre), dpi=150)
+    if EN_NOTEBOOK:
+        plt.show()
+    plt.close()
+
+
+# ---- Código base del documento (ejemplo_accuracy_log_loss.py) -------------------
+# Datos
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=0)
+
+# Modelo bayesiano
+model = GaussianNB()
+model.fit(X_train, y_train)
+y_pred = model.predict(X_test)
+y_proba = model.predict_proba(X_test)
+
+# Evaluación
+print("=== Código base ===")
+print("Accuracy:", accuracy_score(y_test, y_pred))
+print("Log-loss:", log_loss(y_test, y_proba))
+
+\end{codigo}
+
+Las extensiones responden las preguntas de la actividad. En la primera se obtiene un intervalo de confianza exacto para el accuracy y se repite la partición con 200 semillas. En la segunda se examinan las probabilidades que el modelo asignó a la clase correcta. En la tercera se calculan otras métricas, y en la cuarta se compara entrenamiento con prueba para buscar señales de sobreajuste.
+
+\begin{codigo}[label=cod:ext]{Extensiones del análisis}
+# ---- Extensión 1: ¿qué significa accuracy = 1.0? ---------------------------------
+n_test = len(y_test)
+ic = binomtest(int((y_pred == y_test).sum()), n_test).proportion_ci(confidence_level=0.95, method='exact')
+print("\n=== Extensión 1: significado de accuracy = 1.0 ===")
+print(f"Instancias de prueba: {n_test}; cada error restaría {1 / n_test:.4f} al accuracy")
+print(f"Intervalo de confianza exacto del 95 % para el accuracy: [{ic.low:.4f}, {ic.high:.4f}]")
+
+# Se repite la partición con 200 semillas distintas
+accs, losses = [], []
+for semilla in range(200):
+    a, b, c, d = train_test_split(X, y, test_size=0.3, random_state=semilla)
+    m = GaussianNB().fit(a, c)
+    accs.append(accuracy_score(d, m.predict(b)))
+    losses.append(log_loss(d, m.predict_proba(b), labels=[0, 1, 2]))
+accs, losses = np.array(accs), np.array(losses)
+print(f"200 particiones 70/30: accuracy medio = {accs.mean():.4f} (desv. {accs.std():.4f}), "
+      f"mín = {accs.min():.4f}, máx = {accs.max():.4f}")
+print(f"Particiones con accuracy = 1.0: {(accs == 1.0).sum()} de 200 ({(accs == 1.0).mean():.1%})")
+print(f"Log-loss medio = {losses.mean():.4f} (desv. {losses.std():.4f}), mín = {losses.min():.4f}, máx = {losses.max():.4f}")
+
+# ---- Extensión 2: ¿qué implica log-loss = 0.0448? --------------------------------
+p_clase_real = y_proba[np.arange(n_test), y_test]            # probabilidad asignada a la clase correcta
+print("\n=== Extensión 2: significado de log-loss = 0.0448 ===")
+print(f"Probabilidad media asignada a la clase correcta: {p_clase_real.mean():.4f}")
+print(f"Probabilidad mínima asignada a la clase correcta: {p_clase_real.min():.4f}")
+print(f"Instancias con probabilidad correcta < 0.99: {(p_clase_real < 0.99).sum()} de {n_test}")
+print(f"Log-loss de una predicción al azar (1/3 por clase): {np.log(3):.4f}")
+print(f"exp(-log-loss) = {np.exp(-log_loss(y_test, y_proba)):.4f}  (probabilidad geométrica media de la clase correcta)")
+
+# ---- Extensión 3: más métricas -----------------------------------------------------
+print("\n=== Extensión 3: otras métricas ===")
+print(f"F1 macro: {f1_score(y_test, y_pred, average='macro'):.4f}")
+print(f"AUC-ROC (uno contra el resto): {roc_auc_score(y_test, y_proba, multi_class='ovr'):.4f}")
+brier = np.mean(np.sum((y_proba - np.eye(3)[y_test]) ** 2, axis=1))
+print(f"Brier score multiclase: {brier:.4f}")
+print("Matriz de confusión:")
+print(confusion_matrix(y_test, y_pred))
+
+# ---- Extensión 4: sobreajuste y comparación entrenamiento/prueba ---------------------
+print("\n=== Extensión 4: entrenamiento frente a prueba (partición con random_state = 0) ===")
+arbol = DecisionTreeClassifier(random_state=0).fit(X_train, y_train)
+for nombre, mod in (('GaussianNB', model), ('Árbol de decisión', arbol)):
+    acc_tr, acc_te = mod.score(X_train, y_train), mod.score(X_test, y_test)
+    print(f"{nombre:<18} accuracy entrenamiento = {acc_tr:.4f}, prueba = {acc_te:.4f}")
+print(f"GaussianNB: log-loss entrenamiento = {log_loss(y_train, model.predict_proba(X_train)):.4f}, "
+      f"prueba = {log_loss(y_test, y_proba):.4f}")
+cv = cross_validate(GaussianNB(), X, y, cv=5, scoring=['accuracy', 'neg_log_loss'])
+print(f"Validación cruzada (5 particiones): accuracy = {cv['test_accuracy'].mean():.4f} "
+      f"(desv. {cv['test_accuracy'].std():.4f}), log-loss = {-cv['test_neg_log_loss'].mean():.4f}")
+
+\end{codigo}
+
+\begin{codigo}[label=cod:fig]{Figuras}
+# ---- Figuras ------------------------------------------------------------------------
+fig, ejes = plt.subplots(1, 2, figsize=(9.2, 3.6))
+ejes[0].hist(accs, bins=np.arange(0.80, 1.0001, 1 / 45) - 1 / 90, color='#0550AE', edgecolor='white')
+ejes[0].axvline(1.0, color='#CF222E', ls='--')
+ejes[0].text(0.995, ejes[0].get_ylim()[1] * 0.9, 'random_state = 0', color='#CF222E', ha='right', fontsize=8)
+ejes[0].set_xlabel('Accuracy en el conjunto de prueba')
+ejes[0].set_ylabel('Número de particiones')
+ejes[0].set_title('Accuracy en 200 particiones 70/30')
+ejes[1].hist(losses, bins=25, color='#0550AE', edgecolor='white')
+ejes[1].axvline(log_loss(y_test, y_proba), color='#CF222E', ls='--')
+ejes[1].set_xlabel('Log-loss en el conjunto de prueba')
+ejes[1].set_title('Log-loss en 200 particiones')
+for e in ejes:
+    e.grid(axis='y', alpha=0.3)
+guardar('variabilidad.png')
+
+orden = np.argsort(p_clase_real)
+plt.figure(figsize=(7, 3.4))
+plt.bar(range(n_test), p_clase_real[orden], color='#0550AE')
+plt.axhline(1.0, color='k', lw=0.6)
+plt.ylim(0.9, 1.005)
+plt.xlabel('Instancias de prueba (ordenadas)')
+plt.ylabel('P(clase correcta)')
+plt.title('Probabilidad asignada a la clase correcta (eje vertical desde 0.9)')
+plt.grid(axis='y', alpha=0.3)
+guardar('probabilidad_correcta.png')
+\end{codigo}
+
+\section{Resultados}
+
+\begin{consola}[label=out:base]{Ejecución de \texttt{act32.py}: código base}
+=== Código base ===
+Accuracy: 1.0
+Log-loss: 0.04481178832054217
+\end{consola}
+
+El resultado coincide con el del documento: accuracy $= 1.0$ y log-loss $= 0.0448$ \parencite{tecnm2026_tema44}.
+
+\begin{consola}[label=out:ext]{Ejecución de \texttt{act32.py}: extensiones}
+=== Extensión 1: significado de accuracy = 1.0 ===
+Instancias de prueba: 45; cada error restaría 0.0222 al accuracy
+Intervalo de confianza exacto del 95 % para el accuracy: [0.9213, 1.0000]
+200 particiones 70/30: accuracy medio = 0.9534 (desv. 0.0286), mín = 0.8667, máx = 1.0000
+Particiones con accuracy = 1.0: 24 de 200 (12.0%)
+Log-loss medio = 0.1423 (desv. 0.0874), mín = 0.0119, máx = 0.4072
+
+=== Extensión 2: significado de log-loss = 0.0448 ===
+Probabilidad media asignada a la clase correcta: 0.9632
+Probabilidad mínima asignada a la clase correcta: 0.5293
+Instancias con probabilidad correcta < 0.99: 11 de 45
+Log-loss de una predicción al azar (1/3 por clase): 1.0986
+exp(-log-loss) = 0.9562  (probabilidad geométrica media de la clase correcta)
+
+=== Extensión 3: otras métricas ===
+F1 macro: 1.0000
+AUC-ROC (uno contra el resto): 1.0000
+Brier score multiclase: 0.0229
+Matriz de confusión:
+[[16  0  0]
+ [ 0 18  0]
+ [ 0  0 11]]
+
+=== Extensión 4: entrenamiento frente a prueba (partición con random_state = 0) ===
+GaussianNB         accuracy entrenamiento = 0.9429, prueba = 1.0000
+Árbol de decisión  accuracy entrenamiento = 1.0000, prueba = 0.9778
+GaussianNB: log-loss entrenamiento = 0.1412, prueba = 0.0448
+Validación cruzada (5 particiones): accuracy = 0.9533 (desv. 0.0267), log-loss = 0.1354
+\end{consola}
+
+\subsection{¿Qué significa accuracy = 1.0?}
+
+El modelo clasificó correctamente las 45 flores de prueba, el 100\,\% de las etiquetas. Pero el conjunto de prueba es pequeño: cada error restaría solo 2.2 puntos, y el intervalo de confianza exacto del 95\,\% para el accuracy va de 0.921 a 1.0. Es decir, con esta evidencia no se puede descartar que el verdadero accuracy del modelo sea de alrededor de 92\,\%.
+
+La Figura~\ref{fig:var} muestra lo que pasa al repetir la partición con otras 200 semillas: el accuracy medio es 0.953, varía entre 0.867 y 1.0, y solo el 12\,\% de las particiones llega a 1.0. La partición con \texttt{random\_state=0} del ejemplo es una de las más favorables, y la validación cruzada de 5 particiones da 0.953. Por lo tanto, el 1.0 del ejemplo es en parte suerte de la partición y debe tomarse como un resultado particular y no como el desempeño esperado del modelo.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/variabilidad.png}
+\caption{Accuracy y log-loss de \texttt{GaussianNB} en 200 particiones 70/30 de Iris. La línea punteada marca la partición del ejemplo.}
+\label{fig:var}
+\end{figure}
+
+\subsection{¿Qué implica log-loss = 0.0448?}
+
+El log-loss mide la calidad de las probabilidades, no solo de las predicciones. Un valor de 0.0448 es cercano a 0, así que las probabilidades son confiables, aunque no absolutas. Con la ecuación~\eqref{eq:logloss}, $e^{-0.0448} = 0.956$ es la probabilidad geométrica media que el modelo asignó a la clase correcta. Los datos lo confirman: la probabilidad media asignada a la clase correcta fue 0.963, y en 11 de las 45 flores fue menor que 0.99. En la más difícil, el modelo asignó solo 0.529 a la clase correcta (Figura~\ref{fig:prob}), aunque aun así acertó. Si el modelo hubiera repartido por igual entre las tres especies, el log-loss sería $\ln 3 = 1.099$, unas 25 veces mayor.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{img/probabilidad_correcta.png}
+\caption{Probabilidad que \texttt{GaussianNB} asignó a la clase correcta en cada flor de prueba, ordenada de menor a mayor. El eje vertical empieza en 0.9.}
+\label{fig:prob}
+\end{figure}
+
+Un accuracy de 1.0 con un log-loss distinto de cero indica que el modelo acertó todas las clasificaciones, pero no con total certeza. Esa diferencia es una información que el accuracy no captura. Además, el log-loss de esta partición (0.045) es de nuevo uno de los más bajos: en las 200 particiones el promedio fue 0.142 y el máximo 0.407.
+
+\section{Reflexión: sobreajuste y uso de más métricas}
+
+\textbf{¿Es sobreajuste?} Los datos no apuntan a eso. Un modelo sobreajustado rinde mucho mejor en entrenamiento que en prueba, y aquí ocurre lo contrario: \texttt{GaussianNB} tiene un accuracy de 0.943 en entrenamiento y de 1.0 en prueba, y un log-loss de 0.141 en entrenamiento y 0.045 en prueba. Es lógico, porque Naive Bayes estima pocos parámetros (una media y una varianza por variable y clase) y tiene poca capacidad de memorizar. Para comparar, un árbol de decisión sin límite de profundidad llega a 1.0 en entrenamiento y a 0.978 en prueba, que es la señal típica de ajustarse más a los datos de entrenamiento. Lo que sí es probable es que el conjunto de prueba haya sido favorable por su tamaño y su composición. Otras causas de sobreajuste, que no se presentan aquí pero conviene vigilar, son los modelos muy flexibles, pocas instancias respecto al número de variables, y usar el conjunto de prueba para ajustar decisiones del modelo, porque eso lo contamina.
+
+\textbf{Más métricas que el accuracy.} En este ejemplo todas las métricas de clasificación son perfectas (F1 macro $= 1.0$, AUC-ROC $= 1.0$, matriz de confusión diagonal), y de nuevo no distinguen un modelo seguro de uno que acertó con probabilidades de 0.53. Las métricas probabilísticas sí lo hacen: el log-loss (0.045) y el Brier score (0.023) no son cero. Además, el accuracy no dice cuánto cuestan los errores ni si las probabilidades están bien calibradas, algo esencial cuando se van a usar para tomar decisiones. Por eso conviene combinar métricas de clasificación y probabilísticas, y reportarlas en varias particiones, con su variabilidad, como lo hace la validación cruzada.
+
+\section{Conclusiones}
+
+El ejemplo del documento se reprodujo exactamente: accuracy $= 1.0$ y log-loss $= 0.0448$ con \texttt{GaussianNB} en Iris. El accuracy perfecto debe interpretarse con cautela, porque el conjunto de prueba tiene solo 45 flores, el intervalo de confianza llega hasta 0.921 y la partición usada es de las más favorables (en 200 particiones, el accuracy medio fue 0.953 y solo 12\,\% alcanzaron 1.0). El log-loss de 0.0448 indica que las probabilidades son buenas pero no absolutas, y no hay señales de sobreajuste, pues el modelo rinde mejor en prueba que en entrenamiento. La lección es que una sola métrica en una sola partición no basta: hay que complementar el accuracy con métricas probabilísticas y con validación en varias particiones.
+
+\referencias
+
+\end{document}

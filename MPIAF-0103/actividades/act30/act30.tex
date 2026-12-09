@@ -1,0 +1,590 @@
+%% =======================================================
+%% Actividad 30: Construcción de una Red Bayesiana simple
+%%
+%% Compilar desde actividades/: ./compilar.sh act30
+%% Las figuras de img/ se generan con: python act30.py
+%% =======================================================
+
+%% ---- CONFIGURACIÓN ------------------------
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[indice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath, amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox} % Carga tcolorbox con soporte para listings y saltos de página
+\tcbuselibrary{listings, skins, breakable}
+\setlength{\emergencystretch}{3em} % Evita líneas desbordadas por palabras en \texttt
+
+% Paleta de colores (estilo GitHub Light / VS Code)
+\definecolor{codebg}{HTML}{F8F9FA}       % Fondo del código
+\definecolor{codehead}{HTML}{E9ECEF}     % Fondo de la barra de título
+\definecolor{codeborder}{HTML}{CED4DA}   % Borde de la tarjeta
+\definecolor{codetitle}{HTML}{212529}    % Texto del título
+\definecolor{codekw}{HTML}{0550AE}       % Palabras clave (import, def, for...)
+\definecolor{codefunc}{HTML}{8250DF}     % Funciones y métodos (describe, groupby...)
+\definecolor{codestr}{HTML}{0A3069}      % Strings
+\definecolor{codecomm}{HTML}{6E7781}     % Comentarios
+\definecolor{codenum}{HTML}{8C959F}      % Números de línea
+\definecolor{codeid}{HTML}{24292F}       % Texto general
+
+% Configuración base de listings
+\lstdefinestyle{pythonestilo}{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize\color{codeid},
+  keywordstyle=\color{codekw}\bfseries,
+  keywordstyle=[2]\color{codefunc}, % Estilo secundario para métodos de datos
+  stringstyle=\color{teal!80!black},
+  commentstyle=\color{codecomm}\itshape,
+  morekeywords={as, True, False, None, with, yield, lambda},
+  morekeywords=[2]{read_csv, crosstab, default_rng, random, where, round, bayes, f, RandomForestRegressor, LinearRegression, StandardScaler, KFold, PredefinedSplit, LeaveOneOut, cross_val_predict, train_test_split, mean_absolute_error, mean_squared_error, r2_score, make_pipeline, fit, predict, default_rng, groupby, ngroup, print, len, sum, max, DataFrame, Series, value_counts, reindex, mean, std, var, randint, normal, seed, cumsum, poisson, binom, pmf, norm, fit, kde, bincount, linspace, train_test_split, make_blobs, GaussianNB, chisquare, pdf, cdf, hist, bar, plot, axhline, axvline, fill_between, subplots, figure, concat, nunique, load_iris, diff, sort, unique},
+  numbers=left,
+  numberstyle=\tiny\ttfamily\color{codenum},
+  stepnumber=1,
+  numbersep=10pt,
+  showstringspaces=false,
+  morestring=[b]{"""},
+  tabsize=4,
+  breaklines=true,
+  breakatwhitespace=true,
+  columns=flexible,
+  keepspaces=true,
+  literate=
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1 {°}{{$^\circ$}}1
+}
+
+% Definición del entorno personalizado \begin{codigo}{Título}{etiqueta}
+% \newtcblisting[auto counter, number within=section]{codigo}[2][]{
+\newtcblisting[auto counter]{codigo}[2][]{
+  listing only,
+  breakable,                    % Permite que el bloque se divida si pasa de página
+  enhanced,
+  colback=codebg,
+  colframe=codeborder,
+  colbacktitle=codehead,
+  coltitle=codetitle,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,                      % Bordes redondeados
+  left=20pt,                    % Espacio izquierdo para los números de línea
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={style=pythonestilo},
+  title={Código \thetcbcounter: #2},
+  #1
+}
+
+% Paleta para salida de consola (estilo terminal limpia)
+\definecolor{termbg}{HTML}{212529}      % Fondo oscuro tipo terminal
+\definecolor{termhead}{HTML}{343A40}    % Barra superior
+\definecolor{termtext}{HTML}{F8F9FA}    % Texto claro de alta legibilidad
+\definecolor{termborder}{HTML}{495057}  % Borde
+
+% Entorno \begin{consola}[label=out:iris]{Título}
+\newtcblisting[auto counter]{consola}[2][]{
+  listing only,
+  breakable,
+  colback=termbg,
+  colframe=termborder,
+  colbacktitle=termhead,
+  coltitle=termtext,
+  colupper=termtext,
+  fonttitle=\bfseries\small\sffamily,
+  boxrule=0.6pt,
+  arc=4pt,
+  left=8pt,
+  right=8pt,
+  top=6pt,
+  bottom=6pt,
+  toptitle=4pt,
+  bottomtitle=4pt,
+  before skip=12pt,
+  after skip=12pt,
+  listing options={
+    basicstyle=\ttfamily\scriptsize\color{termtext}, % \scriptsize evita que las tablas de Pandas se partan de línea
+    breaklines=true,
+    columns=fixed,        % Mantiene alineadas las columnas de Pandas
+    keepspaces=true,
+    showstringspaces=false,
+    literate=
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {°}{{$^\circ$}}1 {¿}{{?`}}1 {¡}{{!`}}1 {¬}{{$\neg$}}1 {∩}{{$\cap$}}1 {≥}{{$\geq$}}1 {≤}{{$\leq$}}1 {×}{{$\times$}}1 {≈}{{$\approx$}}1 {→}{{$\rightarrow$}}1 {±}{{$\pm$}}1 {⟂}{{$\perp$}}1
+  },
+  title={Salida \thetcbcounter: #2},
+  #1
+}
+
+
+%% ---- DATOS DE LA MATERIA ------------------------
+
+\materia{Modelos Estadísticos para el Aprendizaje \\ Automático y Ciencia de Datos}
+\actividad{Tema 4.2 Uso Práctico de Modelos Bayesianos \\ Actividad 30 - Construcción de una Red Bayesiana simple}
+
+\profesor{Dr. José Ismael Ojeda Campaña}
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+Una red bayesiana es un modelo gráfico probabilístico que representa un conjunto de variables y sus relaciones condicionales mediante un grafo dirigido acíclico (DAG). Cada nodo es una variable y cada arco indica una dependencia causal o probabilística \parencite{tecnm2026_tema42}. A diferencia de Naive Bayes, que supone independencia entre todas las variables de entrada, una red permite indicar qué variables dependen de cuáles, y las conexiones que faltan expresan independencias condicionales \parencite{tecnm2026_documento_fuente}.
+
+En esta actividad se construye con \texttt{pgmpy} la red del ejemplo Gripe--Tos--Fiebre del documento del tema: se define el DAG, se escriben las tablas de probabilidad condicional (CPDs), se verifica el modelo y se hacen tres consultas de inferencia. Como extensión, se comprueba cada resultado a mano, se verifica la factorización de la probabilidad conjunta y se analizan las independencias condicionales de la red.
+
+\section{Marco conceptual}
+
+\subsection{Redes bayesianas}
+
+Una red bayesiana tiene dos componentes \parencite{tecnm2026_documento_fuente}:
+
+\begin{itemize}
+    \item \textbf{La estructura:} un DAG cuyos nodos son variables aleatorias y cuyos arcos dirigidos indican dependencia. Si hay un arco de $A$ a $B$, $A$ es un padre de $B$. Los nodos sin padres solo necesitan su probabilidad marginal.
+    \item \textbf{Las tablas de probabilidad condicional (CPDs):} para cada nodo, la probabilidad de cada uno de sus valores dados los valores de sus padres.
+\end{itemize}
+
+Si $B$ es el único padre de $A$ y de $C$, y no hay arco entre $A$ y $C$, entonces $A$ y $C$ son condicionalmente independientes dado $B$, $P(A \mid C, B) = P(A \mid B)$, y la probabilidad conjunta se factoriza como \parencite{tecnm2026_documento_fuente}:
+\begin{equation}
+    P(A, B, C) = P(A \mid B)\,P(C \mid B)\,P(B).
+    \label{eq:conjunta}
+\end{equation}
+En general, la probabilidad conjunta de una red es el producto de la probabilidad de cada nodo dados sus padres. Esa factorización evita almacenar la tabla completa de la conjunta, que crece exponencialmente con el número de variables.
+
+\subsection{Inferencia}
+
+Inferir es calcular la probabilidad de una variable dada la evidencia observada de otras. La red permite razonar hacia atrás (diagnóstico, de efectos a causas) y hacia adelante (predicción, de causas a efectos) \parencite{tecnm2026_documento_fuente}. Con el Teorema de Bayes y la evidencia total, el documento del tema calcula $P(\text{Gripe}=\text{Sí} \mid \text{Tos}=\text{Sí}) = 0.08/0.35 \approx 0.2286$ \parencite{tecnm2026_documento_fuente}. La biblioteca \texttt{pgmpy} hace estos cálculos de forma general con el algoritmo de eliminación de variables (\texttt{VariableElimination}), que suma las variables que no son de interés.
+
+\section{Descripción de la actividad}
+
+\textbf{Objetivo:} Construir la red bayesiana del ejemplo Gripe--Tos--Fiebre y realizar consultas de inferencia \parencite{tecnm2026_tema42}:
+
+\begin{enumerate}
+    \item crear el grafo dirigido acíclico (DAG);
+    \item definir las tablas de probabilidad condicional (CPDs);
+    \item verificar el modelo con \texttt{pgmpy};
+    \item realizar las consultas $P(\text{Gripe} \mid \text{Tos}=\text{Sí})$, $P(\text{Fiebre} \mid \text{Gripe}=\text{No})$ y $P(\text{Gripe} \mid \text{Fiebre}=\text{Sí}, \text{Tos}=\text{Sí})$.
+\end{enumerate}
+
+\textbf{Probabilidades del ejemplo \parencite{tecnm2026_documento_fuente}.} $P(\text{Gripe}=\text{Sí}) = 0.1$; $P(\text{Fiebre}=\text{Sí} \mid \text{Gripe}=\text{Sí}) = 0.7$ y $P(\text{Fiebre}=\text{Sí} \mid \text{Gripe}=\text{No}) = 0.2$; $P(\text{Tos}=\text{Sí} \mid \text{Gripe}=\text{Sí}) = 0.8$ y $P(\text{Tos}=\text{Sí} \mid \text{Gripe}=\text{No}) = 0.3$. Son datos hipotéticos del documento.
+
+\section{Desarrollo}
+
+El script \texttt{act30.py} usa \texttt{pgmpy} (versión 1.1.2), \texttt{networkx} y \texttt{matplotlib}. Parte del código base del documento y lo extiende con nombres de estados (\texttt{'Sí'} y \texttt{'No'} en lugar de 0 y 1) y con verificaciones adicionales. En Google Colab hay que instalar \texttt{pgmpy} antes con \texttt{!pip install pgmpy}. El cuaderno interactivo puede consultarse en Google Colab:
+
+\begin{center}
+    \url{https://colab.research.google.com/drive/1TXnl9Khh_v3PLR8BSoMjzT3kEcqhWJ5v?usp=sharing}
+\end{center}
+
+\subsection{Paso 1: DAG}
+
+La gripe es la causa y la fiebre y la tos son sus efectos, por lo que el DAG tiene dos arcos, Gripe $\to$ Fiebre y Gripe $\to$ Tos (Figura~\ref{fig:dag}). No hay arco entre Fiebre y Tos: se supone que son independientes una vez que se conoce la gripe. Con las ecuaciones de la factorización, la probabilidad conjunta es $P(\text{G}, \text{F}, \text{T}) = P(\text{F} \mid \text{G})\,P(\text{T} \mid \text{G})\,P(\text{G})$ (ecuación~\eqref{eq:conjunta} con $B$ = Gripe).
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  nodo/.style={draw, circle, thick, minimum size=17mm, font=\small\sffamily, align=center},
+  flecha/.style={-latex, very thick},
+  tabla/.style={font=\scriptsize, align=center}]
+\node[nodo, fill=red!8] (g) at (0, 0) {Gripe};
+\node[nodo, fill=blue!8] (f) at (-3.5, -3) {Fiebre};
+\node[nodo, fill=green!8] (t) at (3.5, -3) {Tos};
+\draw[flecha] (g) -- (f);
+\draw[flecha] (g) -- (t);
+\node[tabla, right=3mm of g] {$P(\text{Gripe}=\text{Sí}) = 0.1$};
+\node[tabla, below=3mm of f] {$P(\text{Fiebre}=\text{Sí} \mid \text{Gripe}) = 0.7 \text{ (Sí)},\ 0.2 \text{ (No)}$};
+\node[tabla, below=3mm of t] {$P(\text{Tos}=\text{Sí} \mid \text{Gripe}) = 0.8 \text{ (Sí)},\ 0.3 \text{ (No)}$};
+\end{tikzpicture}
+\caption{DAG de la red Gripe--Tos--Fiebre, con la probabilidad asociada a cada nodo.}
+\label{fig:dag}
+\end{figure}
+
+\begin{codigo}[label=cod:dag]{Importaciones y DAG}
+# =============================================================================
+# Actividad 30: Construcción de una Red Bayesiana simple
+# Tema 4.2: red Gripe-Tos-Fiebre con pgmpy (DAG, CPDs, verificación e inferencia)
+# Ejecutar: python act30.py   (figura en img/)
+# En Google Colab, instalar antes pgmpy en una celda aparte:  !pip install pgmpy
+# =============================================================================
+import os
+import warnings
+
+import matplotlib
+
+# En Colab o Jupyter no existe __file__; ahí las figuras también se muestran en pantalla
+EN_NOTEBOOK = '__file__' not in globals()
+if not EN_NOTEBOOK:
+    matplotlib.use('Agg')  # Como script, genera las figuras como archivos PNG sin abrir ventanas
+
+warnings.filterwarnings('ignore', category=FutureWarning)  # avisos internos de pgmpy
+
+import matplotlib.pyplot as plt
+import networkx as nx
+from pgmpy.factors.discrete import TabularCPD
+from pgmpy.inference import VariableElimination
+from pgmpy.models import DiscreteBayesianNetwork
+
+BASE = os.getcwd() if EN_NOTEBOOK else os.path.dirname(os.path.abspath(__file__))
+os.makedirs(os.path.join(BASE, 'img'), exist_ok=True)
+
+# ---- 1. Grafo dirigido acíclico (DAG) -------------------------------------------
+# La gripe es la causa; la fiebre y la tos son sus efectos.
+model = DiscreteBayesianNetwork([('Gripe', 'Fiebre'), ('Gripe', 'Tos')])
+print("=== 1. DAG ===")
+print("Nodos:", sorted(model.nodes()))
+print("Aristas:", sorted(model.edges()))
+print("¿Es acíclico?", nx.is_directed_acyclic_graph(model))
+for nodo in ['Gripe', 'Fiebre', 'Tos']:
+    print(f"Padres de {nodo}: {sorted(model.get_parents(nodo))}")
+
+\end{codigo}
+
+\subsection{Paso 2: tablas de probabilidad condicional}
+
+Cada columna de una CPD corresponde a un valor de los padres y suma 1. Las CPDs que se definieron son las de la Tabla~\ref{tab:cpd1}; la de Gripe no tiene padres y solo da su probabilidad marginal.
+
+\begin{table}[H]
+\centering
+\caption{CPDs de la red.}
+\label{tab:cpd1}
+\begin{minipage}{0.30\textwidth}
+\centering
+\begin{tabular}{lc}
+\hline
+\textbf{Gripe} & \textbf{P} \\
+\hline
+No & 0.9 \\
+Sí & 0.1 \\
+\hline
+\end{tabular}
+\end{minipage}
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tabular}{lcc}
+\hline
+\textbf{Fiebre} & \textbf{G = No} & \textbf{G = Sí} \\
+\hline
+No & 0.8 & 0.3 \\
+Sí & 0.2 & 0.7 \\
+\hline
+\end{tabular}
+\end{minipage}
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tabular}{lcc}
+\hline
+\textbf{Tos} & \textbf{G = No} & \textbf{G = Sí} \\
+\hline
+No & 0.7 & 0.2 \\
+Sí & 0.3 & 0.8 \\
+\hline
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\begin{codigo}[label=cod:cpd]{Definición de las CPDs}
+# ---- 2. Tablas de probabilidad condicional (CPDs) -------------------------------
+# Los estados se nombran para consultar con 'Sí' y 'No' en lugar de 0 y 1.
+estados = {'Gripe': ['No', 'Sí'], 'Fiebre': ['No', 'Sí'], 'Tos': ['No', 'Sí']}
+cpd_gripe = TabularCPD('Gripe', 2, [[0.9], [0.1]], state_names={'Gripe': estados['Gripe']})
+cpd_fiebre = TabularCPD(
+    'Fiebre', 2,
+    values=[[0.8, 0.3],      # Fiebre = No  (Gripe = No, Gripe = Sí)
+            [0.2, 0.7]],     # Fiebre = Sí
+    evidence=['Gripe'], evidence_card=[2],
+    state_names={'Fiebre': estados['Fiebre'], 'Gripe': estados['Gripe']})
+cpd_tos = TabularCPD(
+    'Tos', 2,
+    values=[[0.7, 0.2],      # Tos = No
+            [0.3, 0.8]],     # Tos = Sí
+    evidence=['Gripe'], evidence_card=[2],
+    state_names={'Tos': estados['Tos'], 'Gripe': estados['Gripe']})
+model.add_cpds(cpd_gripe, cpd_fiebre, cpd_tos)
+print("\n=== 2. CPDs ===")
+for cpd in (cpd_gripe, cpd_fiebre, cpd_tos):
+    print(cpd)
+    print()
+
+\end{codigo}
+
+\subsection{Paso 3: verificación del modelo}
+
+El método \texttt{check\_model()} comprueba que la estructura sea un DAG, que cada nodo tenga una CPD y que las CPDs sean consistentes con la estructura y sumen 1. Además se comprobó por separado que las columnas de cada CPD suman 1.
+
+\begin{codigo}[label=cod:verif]{Verificación del modelo}
+# ---- 3. Verificación del modelo --------------------------------------------------
+print("=== 3. Verificación con pgmpy ===")
+print("model.check_model() =", model.check_model())
+for cpd in model.get_cpds():
+    suma = cpd.get_values().sum(axis=0)
+    print(f"Columnas de la CPD de {cpd.variable} suman 1:", bool(abs(suma - 1).max() < 1e-12))
+
+\end{codigo}
+
+\subsection{Paso 4: consultas de inferencia}
+
+Las tres consultas pedidas se resolvieron con \texttt{VariableElimination}. Para cada una se comparó el resultado con el cálculo a mano con el Teorema de Bayes.
+
+\begin{codigo}[label=cod:inf]{Consultas de inferencia y comprobación}
+# ---- 4. Consultas de inferencia (eliminación de variables) -----------------------
+inferencia = VariableElimination(model)
+
+
+def consulta(variable, evidencia):
+    """Devuelve la distribución de `variable` dada la evidencia, como diccionario Estado -> probabilidad."""
+    factor = inferencia.query([variable], evidence=evidencia, show_progress=False)
+    return dict(zip(factor.state_names[variable], factor.values))
+
+
+print("\n=== 4. Inferencia ===")
+print("Consulta 1: P(Gripe | Tos = Sí)")
+print(inferencia.query(['Gripe'], evidence={'Tos': 'Sí'}, show_progress=False))
+print("\nConsulta 2: P(Fiebre | Gripe = No)")
+print(inferencia.query(['Fiebre'], evidence={'Gripe': 'No'}, show_progress=False))
+print("\nConsulta 3: P(Gripe | Fiebre = Sí, Tos = Sí)")
+print(inferencia.query(['Gripe'], evidence={'Fiebre': 'Sí', 'Tos': 'Sí'}, show_progress=False))
+
+# Comprobación con el Teorema de Bayes a mano (probabilidades del documento)
+p_g, p_f_g, p_f_ng, p_t_g, p_t_ng = 0.1, 0.7, 0.2, 0.8, 0.3
+c1 = p_t_g * p_g / (p_t_g * p_g + p_t_ng * (1 - p_g))
+c3 = p_f_g * p_t_g * p_g / (p_f_g * p_t_g * p_g + p_f_ng * p_t_ng * (1 - p_g))
+print("\n=== Comprobación a mano ===")
+print(f"P(Gripe=Sí | Tos=Sí)            = 0.8 x 0.1 / 0.35        = {c1:.4f}   (pgmpy: {consulta('Gripe', {'Tos': 'Sí'})['Sí']:.4f})")
+print(f"P(Fiebre=Sí | Gripe=No)         = 0.2 (dato de la CPD)     = 0.2000   (pgmpy: {consulta('Fiebre', {'Gripe': 'No'})['Sí']:.4f})")
+print(f"P(Gripe=Sí | Fiebre=Sí, Tos=Sí) = 0.056 / 0.110            = {c3:.4f}   (pgmpy: {consulta('Gripe', {'Fiebre': 'Sí', 'Tos': 'Sí'})['Sí']:.4f})")
+
+\end{codigo}
+
+\subsection{Extensiones}
+
+Como extensiones se calculó la probabilidad conjunta completa para comprobar la factorización, algunas probabilidades marginales y de predicción, las independencias condicionales de la red (d-separación) y el efecto de distintas evidencias sobre la probabilidad de gripe (Figura~\ref{fig:evidencia}).
+
+\begin{codigo}[label=cod:ext]{Extensiones y figura}
+# ---- Extensiones ----------------------------------------------------------------
+print("\n=== Extensión: probabilidad conjunta (factorización de la red) ===")
+conjunta = inferencia.query(['Gripe', 'Fiebre', 'Tos'], joint=True, show_progress=False)
+print(conjunta)
+print("P(Gripe=Sí, Fiebre=Sí, Tos=Sí) = P(Gripe) P(Fiebre|Gripe) P(Tos|Gripe) = 0.1 x 0.7 x 0.8 = 0.056")
+
+print("\n=== Extensión: probabilidades marginales y razonamiento hacia adelante ===")
+print(f"P(Fiebre=Sí) = {consulta('Fiebre', {})['Sí']:.4f}")
+print(f"P(Tos=Sí) = {consulta('Tos', {})['Sí']:.4f}")
+print(f"P(Tos=Sí | Fiebre=Sí) = {consulta('Tos', {'Fiebre': 'Sí'})['Sí']:.4f}   (la fiebre aumenta la probabilidad de tos)")
+print(f"P(Tos=Sí | Fiebre=Sí, Gripe=Sí) = {consulta('Tos', {'Fiebre': 'Sí', 'Gripe': 'Sí'})['Sí']:.4f}")
+print(f"P(Tos=Sí | Gripe=Sí)            = {consulta('Tos', {'Gripe': 'Sí'})['Sí']:.4f}   (si se conoce la gripe, la fiebre ya no informa)")
+
+print("\n=== Extensión: independencias condicionales (d-separación) ===")
+print("Independencias locales de Fiebre:", model.local_independencies('Fiebre'))
+print("¿Fiebre y Tos están conectadas sin observar nada?       ", model.is_dconnected('Fiebre', 'Tos'))
+print("¿Fiebre y Tos están conectadas si se observa Gripe?     ", model.is_dconnected('Fiebre', 'Tos', observed=['Gripe']))
+
+# ---- Figura: efecto de la evidencia sobre P(Gripe = Sí) -------------------------
+casos = [('Sin evidencia', {}), ('Tos = Sí', {'Tos': 'Sí'}), ('Fiebre = Sí', {'Fiebre': 'Sí'}),
+         ('Fiebre = Sí\ny Tos = Sí', {'Fiebre': 'Sí', 'Tos': 'Sí'}),
+         ('Fiebre = No\ny Tos = No', {'Fiebre': 'No', 'Tos': 'No'})]
+valores = [consulta('Gripe', ev)['Sí'] for _, ev in casos]
+print("\n=== P(Gripe = Sí) según la evidencia ===")
+for (nombre, _), v in zip(casos, valores):
+    print(f"{nombre.replace(chr(10), ' '):<22} {v:.4f}")
+
+plt.figure(figsize=(7, 3.8))
+barras = plt.bar([c[0] for c in casos], [v * 100 for v in valores],
+                 color=['#8C959F', '#0550AE', '#0550AE', '#0550AE', '#1A7F37'])
+for b, v in zip(barras, valores):
+    plt.text(b.get_x() + b.get_width() / 2, v * 100 + 1.2, f'{v:.1%}', ha='center')
+plt.ylabel('P(Gripe = Sí) (%)')
+plt.ylim(0, 65)
+plt.title('Efecto de la evidencia sobre la probabilidad de gripe')
+plt.grid(axis='y', alpha=0.3)
+plt.tight_layout()
+plt.savefig(os.path.join(BASE, 'img', 'evidencia.png'), dpi=150)
+if EN_NOTEBOOK:
+    plt.show()
+plt.close()
+\end{codigo}
+
+\section{Resultados}
+
+\subsection{Construcción y verificación}
+
+\begin{consola}[label=out:modelo]{Ejecución de \texttt{act30.py}: DAG, CPDs y verificación}
+=== 1. DAG ===
+Nodos: ['Fiebre', 'Gripe', 'Tos']
+Aristas: [('Gripe', 'Fiebre'), ('Gripe', 'Tos')]
+¿Es acíclico? True
+Padres de Gripe: []
+Padres de Fiebre: ['Gripe']
+Padres de Tos: ['Gripe']
+
+=== 2. CPDs ===
++-----------+-----+
+| Gripe(No) | 0.9 |
++-----------+-----+
+| Gripe(Sí) | 0.1 |
++-----------+-----+
+
++------------+-----------+-----------+
+| Gripe      | Gripe(No) | Gripe(Sí) |
++------------+-----------+-----------+
+| Fiebre(No) | 0.8       | 0.3       |
++------------+-----------+-----------+
+| Fiebre(Sí) | 0.2       | 0.7       |
++------------+-----------+-----------+
+
++---------+-----------+-----------+
+| Gripe   | Gripe(No) | Gripe(Sí) |
++---------+-----------+-----------+
+| Tos(No) | 0.7       | 0.2       |
++---------+-----------+-----------+
+| Tos(Sí) | 0.3       | 0.8       |
++---------+-----------+-----------+
+
+=== 3. Verificación con pgmpy ===
+model.check_model() = True
+Columnas de la CPD de Gripe suman 1: True
+Columnas de la CPD de Fiebre suman 1: True
+Columnas de la CPD de Tos suman 1: True
+
+\end{consola}
+
+El grafo tiene tres nodos y dos aristas, es acíclico, y Gripe es el único nodo sin padres. \texttt{check\_model()} devolvió \texttt{True}, así que el modelo es válido.
+
+\subsection{Consultas de inferencia}
+
+\begin{consola}[label=out:inf]{Ejecución de \texttt{act30.py}: consultas y comprobación a mano}
+=== 4. Inferencia ===
+Consulta 1: P(Gripe | Tos = Sí)
++-----------+--------------+
+| Gripe     |   phi(Gripe) |
++===========+==============+
+| Gripe(No) |       0.7714 |
++-----------+--------------+
+| Gripe(Sí) |       0.2286 |
++-----------+--------------+
+
+Consulta 2: P(Fiebre | Gripe = No)
++------------+---------------+
+| Fiebre     |   phi(Fiebre) |
++============+===============+
+| Fiebre(No) |        0.8000 |
++------------+---------------+
+| Fiebre(Sí) |        0.2000 |
++------------+---------------+
+
+Consulta 3: P(Gripe | Fiebre = Sí, Tos = Sí)
++-----------+--------------+
+| Gripe     |   phi(Gripe) |
++===========+==============+
+| Gripe(No) |       0.4909 |
++-----------+--------------+
+| Gripe(Sí) |       0.5091 |
++-----------+--------------+
+
+=== Comprobación a mano ===
+P(Gripe=Sí | Tos=Sí)            = 0.8 x 0.1 / 0.35        = 0.2286   (pgmpy: 0.2286)
+P(Fiebre=Sí | Gripe=No)         = 0.2 (dato de la CPD)     = 0.2000   (pgmpy: 0.2000)
+P(Gripe=Sí | Fiebre=Sí, Tos=Sí) = 0.056 / 0.110            = 0.5091   (pgmpy: 0.5091)
+
+\end{consola}
+
+\begin{table}[H]
+\centering
+\caption{Resultados de las tres consultas.}
+\label{tab:consultas}
+\begin{tabular}{lcc}
+\hline
+\textbf{Consulta} & \textbf{Resultado} & \textbf{Cálculo a mano} \\
+\hline
+$P(\text{Gripe}=\text{Sí} \mid \text{Tos}=\text{Sí})$ & 0.2286 & $0.08/0.35$ \\
+$P(\text{Fiebre}=\text{Sí} \mid \text{Gripe}=\text{No})$ & 0.2000 & dato de la CPD \\
+$P(\text{Gripe}=\text{Sí} \mid \text{Fiebre}=\text{Sí}, \text{Tos}=\text{Sí})$ & 0.5091 & $0.056/0.110$ \\
+\hline
+\end{tabular}
+\end{table}
+
+\textbf{Consulta 1: $P(\text{Gripe} \mid \text{Tos}=\text{Sí})$.} Resultado: 22.86\,\% de gripe y 77.14\,\% de no gripe, igual al del documento. Aunque la tos es mucho más probable con gripe (0.8) que sin ella (0.3), la gripe es poco frecuente (10\,\%), así que, ante una tos, sigue siendo más probable que no haya gripe. La evidencia más que duplica la probabilidad, de 10\,\% a 22.9\,\%. Esta consulta es un razonamiento de diagnóstico, de un efecto a su causa.
+
+\textbf{Consulta 2: $P(\text{Fiebre} \mid \text{Gripe}=\text{No})$.} Resultado: 80\,\% sin fiebre y 20\,\% con fiebre, que es la columna ``Gripe = No'' de la CPD de Fiebre. Es una predicción, de la causa a un efecto. Aun sin gripe hay 20\,\% de probabilidad de fiebre, por otras causas que el modelo no representa. Como Gripe es el único padre de Fiebre, la tos no cambia este resultado.
+
+\textbf{Consulta 3: $P(\text{Gripe} \mid \text{Fiebre}=\text{Sí}, \text{Tos}=\text{Sí})$.} Resultado: 50.91\,\% de gripe. Los dos síntomas juntos elevan la probabilidad de 10\,\% a 50.9\,\%, más que cada uno por separado (22.9\,\% con tos y 28.0\,\% con fiebre; Figura~\ref{fig:evidencia}). El resultado se obtiene multiplicando el cociente de probabilidades iniciales por el de cada síntoma: $\frac{0.1}{0.9} \times \frac{0.7}{0.2} \times \frac{0.8}{0.3} = 0.111 \times 3.5 \times 2.667 = 1.037$, es decir, la gripe es apenas más probable que su ausencia, $1.037/(1 + 1.037) = 0.509$.
+
+\subsection{Extensiones}
+
+\begin{consola}[label=out:ext]{Ejecución de \texttt{act30.py}: extensiones}
+=== Extensión: probabilidad conjunta (factorización de la red) ===
++-----------+------------+---------+-------------------------+
+| Gripe     | Fiebre     | Tos     |   phi(Gripe,Fiebre,Tos) |
++===========+============+=========+=========================+
+| Gripe(No) | Fiebre(No) | Tos(No) |                  0.5040 |
++-----------+------------+---------+-------------------------+
+| Gripe(No) | Fiebre(No) | Tos(Sí) |                  0.2160 |
++-----------+------------+---------+-------------------------+
+| Gripe(No) | Fiebre(Sí) | Tos(No) |                  0.1260 |
++-----------+------------+---------+-------------------------+
+| Gripe(No) | Fiebre(Sí) | Tos(Sí) |                  0.0540 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(No) | Tos(No) |                  0.0060 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(No) | Tos(Sí) |                  0.0240 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(Sí) | Tos(No) |                  0.0140 |
++-----------+------------+---------+-------------------------+
+| Gripe(Sí) | Fiebre(Sí) | Tos(Sí) |                  0.0560 |
++-----------+------------+---------+-------------------------+
+P(Gripe=Sí, Fiebre=Sí, Tos=Sí) = P(Gripe) P(Fiebre|Gripe) P(Tos|Gripe) = 0.1 x 0.7 x 0.8 = 0.056
+
+=== Extensión: probabilidades marginales y razonamiento hacia adelante ===
+P(Fiebre=Sí) = 0.2500
+P(Tos=Sí) = 0.3500
+P(Tos=Sí | Fiebre=Sí) = 0.4400   (la fiebre aumenta la probabilidad de tos)
+P(Tos=Sí | Fiebre=Sí, Gripe=Sí) = 0.8000
+P(Tos=Sí | Gripe=Sí)            = 0.8000   (si se conoce la gripe, la fiebre ya no informa)
+
+=== Extensión: independencias condicionales (d-separación) ===
+Independencias locales de Fiebre: (Fiebre ⟂ Tos | Gripe)
+¿Fiebre y Tos están conectadas sin observar nada?        True
+¿Fiebre y Tos están conectadas si se observa Gripe?      False
+\end{consola}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.78\textwidth]{img/evidencia.png}
+\caption{Probabilidad de gripe según la evidencia observada.}
+\label{fig:evidencia}
+\end{figure}
+
+\begin{consola}[label=out:evid]{Ejecución de \texttt{act30.py}: efecto de la evidencia}
+=== P(Gripe = Sí) según la evidencia ===
+Sin evidencia          0.1000
+Tos = Sí               0.2286
+Fiebre = Sí            0.2800
+Fiebre = Sí y Tos = Sí 0.5091
+Fiebre = No y Tos = No 0.0118
+\end{consola}
+
+\textbf{Factorización.} La tabla conjunta de las 8 combinaciones se obtiene del producto de las tres CPDs, y por ejemplo $P(\text{G}=\text{Sí}, \text{F}=\text{Sí}, \text{T}=\text{Sí}) = 0.1 \times 0.7 \times 0.8 = 0.056$, igual al valor de la tabla. Las ocho probabilidades suman 1. Con la factorización bastan 5 parámetros (1 para Gripe y 2 por cada hijo) en lugar de los 7 de una tabla conjunta completa de tres variables binarias, y la diferencia crece rápidamente al añadir variables.
+
+\textbf{Independencia condicional.} Fiebre y Tos no son independientes en general: saber que hay fiebre aumenta la probabilidad de tos de 0.35 a 0.44, porque la fiebre sugiere gripe y la gripe causa tos. Pero cuando se conoce la gripe, la fiebre ya no informa sobre la tos: $P(\text{Tos}=\text{Sí} \mid \text{Fiebre}=\text{Sí}, \text{Gripe}=\text{Sí}) = 0.8 = P(\text{Tos}=\text{Sí} \mid \text{Gripe}=\text{Sí})$. Es lo que expresa la independencia local \texttt{Fiebre $\perp$ Tos | Gripe} y lo confirma la d-separación de \texttt{pgmpy}: los nodos están conectados si no se observa nada y dejan de estarlo al observar Gripe. La estructura del grafo, por tanto, indica qué información sobre una variable es relevante para otra.
+
+\textbf{Relación con Naive Bayes.} Esta red es en realidad un clasificador Naive Bayes: la clase (Gripe) tiene dos atributos (Fiebre y Tos) condicionalmente independientes dada la clase, y la consulta 3 es el producto de la ecuación de Naive Bayes de las actividades anteriores. Una red bayesiana general puede además tener cadenas de dependencias entre atributos.
+
+\section{Conclusiones}
+
+Se construyó con \texttt{pgmpy} la red Gripe--Tos--Fiebre: un DAG de tres nodos y dos arcos, con tres CPDs que \texttt{check\_model()} validó. Las tres consultas dieron $P(\text{Gripe}=\text{Sí} \mid \text{Tos}=\text{Sí}) = 0.2286$, $P(\text{Fiebre}=\text{Sí} \mid \text{Gripe}=\text{No}) = 0.2$ y $P(\text{Gripe}=\text{Sí} \mid \text{Fiebre}=\text{Sí}, \text{Tos}=\text{Sí}) = 0.5091$, que coinciden con el cálculo a mano y con el del documento. La red muestra que la evidencia se acumula (dos síntomas elevan la sospecha de gripe de 10\,\% a 51\,\%), que se puede razonar tanto hacia atrás como hacia adelante, y que la estructura del grafo determina las independencias condicionales. Las probabilidades del ejemplo son hipotéticas, y la estructura causal (la gripe causa los síntomas y estos no se influyen entre sí) es un supuesto del modelo.
+
+\referencias
+
+\end{document}
