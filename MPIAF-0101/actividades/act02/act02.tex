@@ -1,0 +1,63 @@
+%% =====================================================
+%% 
+%% Objetivo: Representar visualmente los componentes
+%% fundamentales de un sistema de aprendizaje
+%% automático (modelo, datos, función objetivo,
+%% algoritmo) y sus interrelaciones.
+%% 
+%% Tareas:
+%% - Identificar los elementos clave del modelo
+%%   de aprendizaje.
+%% - Diseñar el mapa con jerarquías y relaciones
+%%   lógicas.
+%% - Incorporar al menos un ejemplo real por componente.
+%% - Presentar el mapa en formato digital (PDF o 
+%%   imagen) con leyenda explicativa.
+
+%% =====================================================
+
+\documentclass[11pt,letterpaper]{article}
+% [sinindice] o [indice]
+\usepackage[sinindice]{tecnm}        
+
+\materia{Aprendizaje Automático}
+\actividad{Actividad 2: Mapa conceptual \\ ``Estructura de un sistema de aprendizaje automático''}
+\profesor{M. Osiel Rendon Picaseño}
+%\fecha{15 de octubre de 2026}    % opcional; por defecto es la fecha de hoy
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ------------------------- CONTENIDO ---------------------------------
+\section{Objetivo}
+Representar visualmente los componentes fundamentales de un sistema de aprendizaje automático (modelo, datos, función objetivo, algoritmo) y sus interrelaciones.
+
+\section{Estructura de un sistema de aprendizaje automático}
+
+En el documento se menciona que para abordar un problema con aprendizaje automático se necesitan cuatro elementos fundamentales:
+
+\begin{itemize}
+    \item Modelo (hipótesis). Es la representación o estructura que el algoritmo usará para aprender el fenómeno.
+    \item Datos (experiencia). Es la información relevante de datos de entrada y salida que el algoritmo usa para buscar patrones para predecir la información.
+    \item Función objetivo (criterio de aprendizaje). También llamada función de costo o función de perdida. Es una función que evalúa que tan bien el modelo ha aprendido o que tan mala es su predicción en función de los valores esperados.
+    \item Algoritmo de aprendizaje. Es la función computacional que va ajustando los parámetros de los datos de entrenamiento para optimizar la función objetivo hasta tener un resultado satisfactorio.
+\end{itemize}
+
+En la Figura \ref{fig:organigrama} se describen estos elementos en un mapa conceptual y un ejemplo de cada uno.
+
+\section{Conclusiones}
+
+Estos cuatro elementos son los fundamentales mínimos que componen un sistema de aprendizaje automático. Estos elementos trabajan en conjunto: los datos alimentan al algoritmo, el cual ajusta el modelo para minimizar el error definido por la función objetivo. Al final del proceso, idealmente el modelo aprendido aproxima los datos, para hacer predicciones o tomar decisiones. 
+
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{act02/figuras/organigrama.png}
+    \caption{Sistema de aprendizaje automático}
+    \label{fig:organigrama}
+\end{figure}
+%% ---------------------------------------------------------------------
+
+\referencias
+\end{document}

@@ -1,0 +1,59 @@
+%% =====================================================================
+%% Actividad 3: Línea del tiempo histórica con explicación crítica.
+%% Objetivo: Desarrollar un ensayo argumentativo con base en fuentes académicas
+%% donde el estudiante explique qué significa "aprender" en el contexto del 
+%% aprendizaje automático, contrastando esta idea con el aprendizaje humano.
+%%
+%% Tareas:
+%%
+%% - Leer secciones seleccionadas del libro Learning from Data y otros textos base.
+%% - Analizar las definiciones formales de aprendizaje y su formulación matemática.
+%% - Contrastar el aprendizaje en humanos y máquinas desde una perspectiva 
+%%   epistemológica y computacional.
+%% - Redactar un ensayo de 1500 a 2000 palabras con estructura académica y 
+%%   referencias.
+%% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+% cambia a [sinindice] si es corta o [indice] para mostrar
+\usepackage[sinindice]{tecnm}        
+
+\materia{Aprendizaje Automático}
+\actividad{Actividad 3 \\ Línea del tiempo histórica con explicación crítica}
+\profesor{M. Osiel Rendon Picaseño}
+%\fecha{15 de octubre de 2026}    % opcional; por defecto es la fecha de hoy
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ------------------------- CONTENIDO ---------------------------------
+
+\section{Historia del aprendizaje automático}
+
+El aprendizaje automático nació de ideas simples inspiradas en el cerebro humano y se potenció gracias al poder del cómputo moderno. La historia se puede dividir en 10 momentos clave los cuales se mencionan en la Figura \ref{fig:historia_aprendizaje_automatico}. 
+
+Se seleccionó el suceso del Alpha Go \parencite{tecnm_virtual_historia_ml} como uno de los momentos claves en el siguiente analisis.
+
+\section{Alpha Go}
+
+En marzo de 2016, un programa de computación llamado AlphaGo, creado por la empresa DeepMind (de Google), derrotó al campeón mundial Lee Sedol en el juego de Go. Durante décadas, el Go se consideró un juego imposible de dominar para las computadoras. A diferencia del ajedrez, donde las computadoras pueden calcular casi todas las jugadas posibles por pura fuerza computacional, el Go tiene más combinaciones de jugadas que átomos en el universo. Ningún equipo del mundo podía calcular tantas variantes; para ganar se necesitaba lo que los expertos llamaban "intuición" humana.
+
+La gran novedad de AlphaGo fue que no jugaba siguiendo reglas rígidas escritas por programadores. En su lugar, utilizó redes neuronales profundas para "ver" el tablero y estimar qué tan buena era cada posición. Además, aplicó una técnica llamada aprendizaje por refuerzo: después de aprender las bases analizando partidas de jugadores humanos, el programa jugó millones de partidas contra sí mismo. En ese proceso descubrió estrategias completamente nuevas y movimientos tan originales que ningún maestro humano los habría imaginado.
+
+El éxito de AlphaGo demostró que la inteligencia artificial podía ir mucho más allá de clasificar fotos o responder preguntas sencillas: ahora era capaz de tomar decisiones complejas y planificar estrategias a largo plazo. Este avance abrió la puerta a usar la misma tecnología en problemas reales del mundo científico. El ejemplo más claro fue AlphaFold, un sistema derivado de AlphaGo que años después logró predecir la estructura de las proteínas, resolviendo un dilema biológico que llevaba 50 años estancado.
+
+A pesar de este gran logro, AlphaGo también dejó ver varias limitaciones del aprendizaje profundo. El programa necesitó una cantidad enorme de energía eléctrica y miles de procesadores trabajando sin parar para entrenarse, jugando más partidas de las que una persona podría jugar en mil vidas. Además, aunque AlphaGo tomaba jugadas geniales, el sistema no podía explicar en palabras por qué elegía un movimiento. Esto nos recuerda que, aunque estos modelos son sumamente potentes en entornos con reglas claras, aún nos enfrentamos al reto de hacerlos más eficientes, comprensibles y aplicables a la vida diaria.
+
+\begin{landscape}
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1.05\linewidth,height=0.8\textheight,keepaspectratio]{act03/figuras/historia.png}
+    \caption{Historia del Aprendizaje Automático}
+    \label{fig:historia_aprendizaje_automatico}
+\end{figure}
+
+\end{landscape}
+
+\referencias
+\end{document}

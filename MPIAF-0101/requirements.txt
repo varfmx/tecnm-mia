@@ -1,0 +1,9 @@
+# MPIAF-0101: Aprendizaje Automático
+# Pila base de ML clásico. Agrega aquí lo que cada actividad vaya necesitando
+# (p. ej. tensorflow/keras para redes neuronales, gymnasium para aprendizaje por refuerzo).
+matplotlib==3.11.2
+numpy==2.5.5
+pandas==3.1.1
+scikit-learn==1.9.1
+scipy==1.18.1
+seaborn==0.13.2

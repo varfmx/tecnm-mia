@@ -1,0 +1,74 @@
+%% =====================================================================
+%% Actividad 1: Ensayo académico "¿Qué significa aprender para una máquina?"
+%% Objetivo: Desarrollar un ensayo argumentativo con base en fuentes académicas
+%% donde el estudiante explique qué significa "aprender" en el contexto del 
+%% aprendizaje automático, contrastando esta idea con el aprendizaje humano.
+%%
+%% Tareas:
+%%
+%% - Leer secciones seleccionadas del libro Learning from Data y otros textos base.
+%% - Analizar las definiciones formales de aprendizaje y su formulación matemática.
+%% - Contrastar el aprendizaje en humanos y máquinas desde una perspectiva 
+%%   epistemológica y computacional.
+%% - Redactar un ensayo de 1500 a 2000 palabras con estructura académica y 
+%%   referencias.
+%% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+% cambia a [sinindice] si es corta o [indice] para mostrar
+\usepackage[sinindice]{tecnm}        
+
+\materia{Aprendizaje Automático}
+\actividad{Actividad 1 Ensayo académico \\ ``¿Qué significa aprender para una máquina?''}
+\profesor{M. Osiel Rendon Picaseño}
+%\fecha{15 de octubre de 2026}    % opcional; por defecto es la fecha de hoy
+
+\begin{document}
+\portada
+\indicegeneral
+
+%% ------------------------- CONTENIDO ---------------------------------
+
+\section{Introducción}
+
+En el discurso actual de la tecnología y la ciencia de la computación, el término ``aprendizaje'' ha cambiado desde su dominio biológico original para convertirse en el pilar fundamental de la inteligencia artificial moderna. Sin embargo, la atribución del verbo aprender a un ente no biológico plantea interrogantes filosóficas y computacionales de profunda relevancia: ¿Aprende una máquina en el mismo sentido en que lo hace un ser humano, o estamos ante una coincidencia terminológica basada en la observación de resultados equivalentes?
+
+Este trabajo sostiene la postura de que, si bien tanto el aprendizaje humano como el automático comparten la idea general de mejorar el desempeño ante una tarea específica a partir de la experiencia previa \parencite{mitchell1997}, la naturaleza subyacente de ambos procesos es radicalmente diferente. Mientras que en la máquina el aprendizaje se reduce a una búsqueda iterativa dentro de un espacio de hipótesis para minimizar una métrica de error prefijada desde el exterior \parencite{abumostafa2012}, en el ser humano el aprendizaje involucra la construcción intrínseca de significado, la intencionalidad, el contexto, la abstracción de modelos del mundo y la capacidad de generalizar con una cantidad mínima de datos. Reconocer esta distinción no hace menos la capacidad técnica de los modelos actuales, pero evita caer en definiciones conceptuales semejantes al analizar los alcances y límites de la automatización.
+
+\section{La definición formal del aprendizaje automático}
+
+Para comprender qué significa ``aprender'' desde una perspectiva estrictamente computacional, es imprescindible remitirse a la definición formal enunciada por Tom \textcite{mitchell1997}: \textit{``Un programa de computadora aprende de la experiencia $E$ con respecto a cierta clase de tareas $T$ y una medida de desempeño $P$, si su desempeño en $T$, medido por $P$, mejora con $E$''}. Esta formulación desmitifica el proceso, transformando un concepto inherentemente subjetivo en un problema explícito de optimización y estadística inferencial.
+
+Matemáticamente, como exponen \textcite{abumostafa2012} en \textit{Learning from Data}, el problema del aprendizaje se configura a partir de una función objetivo desconocida $f: \mathcal{X} \rightarrow \mathcal{Y}$ que representa el fenómeno subyacente del mundo real, donde $\mathcal{X}$ representa el espacio de entrada y $\mathcal{Y}$ el espacio de salida. El algoritmo no posee acceso directo a $f$, sino únicamente a un conjunto finito de datos de entrenamiento:
+\begin{equation}
+D = \{(x_1, y_1), (x_2, y_2), \dots, (x_N, y_N)\}
+\end{equation}
+los cuales constituyen la experiencia $E$.
+
+Un modelo formal de aprendizaje automático se articula a partir de tres elementos fundamentales adicionales al conjunto de datos \parencite{abumostafa2012, russell2020}:
+\begin{enumerate}
+    \item \textbf{El conjunto de hipótesis ($\mathcal{H}$):} Es la familia de funciones candidatas $h \in \mathcal{H}$ que el modelo puede adoptar (por ejemplo, clasificadores lineales, árboles de decisión o arquitecturas de redes neuronales profundas) \parencite{goodfellow2016}.
+    \item \textbf{La función objetivo o de pérdida ($P$):} Una medida cuantitativa, como el error cuadrático medio:
+    \begin{equation}
+    J(w) = \frac{1}{N} \sum_{i=1}^{N} (h_w(x_i) - y_i)^2
+    \end{equation}
+    o la entropía cruzada, que evalúa el grado de discrepancia entre las predicciones del modelo y la realidad representada en $D$.
+    \item \textbf{El algoritmo de aprendizaje:} Un procedimiento de optimización computacional (como el descenso por gradiente estocástico) que explora el espacio $\mathcal{H}$ para hallar la hipótesis óptima $h^* \in \mathcal{H}$ que minimice la función de costo.
+\end{enumerate}
+
+Desde esta estructura, el aprendizaje no implica comprensión ni conciencia por parte del sistema. Una máquina ``aprenderá'' satisfactoriamente si logra encontrar una parametrización que minimice el error empírico y asegure un sesgo de generalización bajo sobre datos no observados previamente, ajustándose a los límites teóricos enunciados por la dimensión Vapnik-Chervonenkis (VC) \parencite{abumostafa2012}.
+
+\section{Aprendizaje humano desde la perspectiva epistemológica}
+
+Al trasladar la discusión al ámbito de la cognición humana, la definición puramente operacional de \textcite{mitchell1997} resulta insuficiente. Desde el punto de vista epistemológico, el aprendizaje no se agota en la interpolación o extrapolación de puntos de datos dentro de un espacio vectorial multidimensional; constituye un proceso activo de construcción de conocimiento, reestructuración conceptual y asignación de sentido.
+
+El ser humano aprende mediante procesos dinámicos de asimilación y acomodación. La persona interactúa con el entorno no únicamente para ajustar coeficientes numéricos de un algoritmo interno, sino para reconfigurar sus modelos mentales de la realidad. La diferencia fundamental radica en la intencionalidad  y la semántica: mientras que una red neuronal de procesamiento de lenguaje natural calcula distribuciones de probabilidad condicional sobre cadenas de caracteres, el ser humano experimenta la relación de referencia directa entre el sentido abstracto y el real.
+
+
+\section{Conclusión}
+
+Determinar qué significa ``aprender'' necesita precisión conceptual. Para un sistema computacional, aprender equivale a optimizar una función matemática para aproximar una relación desconocida a partir de datos. Es un proceso de ajuste paramétrico hasta alcanzar un umbral del mínimo error en el cálculo.
+
+Sin embargo, comparar este proceso con el aprendizaje humano representa un error de categoría. En el ser humano, aprender es un acto de construcción mental, semántica, modelado intelectual, adaptación y contextualización \parencite{pearl2018}. La afirmación de que ``las máquinas aprenden'' debe entenderse como una metáfora científica en el desarrollo tecnológico, pero que no borra las fronteras ontológicas de los sistemas computacionales.
+
+\referencias
+\end{document}
