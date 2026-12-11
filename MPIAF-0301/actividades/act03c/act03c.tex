@@ -1,0 +1,150 @@
+%% =======================================================
+%% Actividad 3C: Segundo avance (título, planteamiento, contextualización y justificación)
+%%
+%% Compilar desde actividades/: ./compilar.sh act03c
+%% =======================================================
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[sinindice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\setlength{\emergencystretch}{3em}
+
+\materia{Seminario de Investigación I}
+\actividad{Actividad 3C - Segundo avance del anteproyecto \\[4pt]
+Pronóstico de producción de pozos petroleros nuevos con inteligencia artificial frente a curvas de declinación de Arps en Estados Unidos}
+\profesor{Dr. Virginia Berenice Niebla Zatarain}
+
+\begin{document}
+\portada
+
+\section{Título del anteproyecto}
+
+\begin{tcolorbox}[colback=tecnmazul!5, colframe=tecnmazul, title={Título}, fonttitle=\bfseries]
+Pronóstico de producción de pozos petroleros nuevos con inteligencia artificial frente a curvas de declinación de Arps en Estados Unidos
+\end{tcolorbox}
+
+El título tiene 20 palabras y contiene los cuatro elementos de la fórmula vista en clase:
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}l p{10.5cm}@{}}
+\toprule
+\textbf{Elemento} & \textbf{En este título} \\
+\midrule
+Qué & Pronosticar la producción con inteligencia artificial y compararla con las curvas de Arps, el método que se usa hoy \\
+En quién & Pozos petroleros nuevos, es decir, con pocos días de datos \\
+Dónde & Estados Unidos \\
+Cuándo & Los registros más recientes de la plataforma; el periodo exacto se definirá al revisar los datos \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La idea central del proyecto es el \emph{pronóstico} (en inglés, \emph{forecasting}): decir cuánto va a producir un pozo en los días y meses siguientes. Lo que quiero ver es si la inteligencia artificial (IA) lo hace mejor que el método tradicional. Por eso el título dice primero qué se pronostica y con qué, y no menciona a la empresa que da los datos, que se describe solo como una plataforma de captura de datos de campo. El título es provisional y puede cambiar si cambia el objetivo.
+
+\section{Planteamiento del problema}
+
+Este proyecto trata de \emph{pronosticar} cuánto va a producir un pozo de petróleo en los días y meses que siguen, usando inteligencia artificial, y de comprobar si así se pronostica mejor que con el método que se usa hoy. El problema sale de comparar lo que pasa hoy con lo que debería pasar.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}p{7.7cm}p{7.7cm}@{}}
+\toprule
+\textbf{Lo que pasa hoy} & \textbf{Lo que debería pasar} \\
+\midrule
+Para pronosticar un pozo nuevo se usa una curva de declinación de Arps (una fórmula que describe cómo baja la producción de un pozo con el tiempo), que se ajusta con los datos que el pozo ya tiene. Con pocas semanas de datos, el ajuste es poco confiable. Además, muchos datos se capturan a mano y traen errores y días en cero. Esto afecta a los operadores pequeños, que con ese pronóstico definen presupuestos y visitas de campo. &
+Que un operador pueda tener, a las pocas semanas de abrir un pozo, un pronóstico confiable y con su margen de error, sin ajustar curvas a mano. Y que la IA se use para esto solo si se comprobó que funciona mejor que el método actual. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection*{Lo que pasa hoy}
+
+Pronosticar la producción de un pozo sirve para planear la operación, hacer presupuestos y calcular reservas. El método más usado es la curva de declinación de Arps, una fórmula que describe cómo baja con el tiempo la producción de un pozo. Tiene tres formas: la exponencial, en la que la producción baja el mismo porcentaje en cada periodo; la hiperbólica, en la que baja rápido al principio y cada vez más despacio; y la armónica, que es la más lenta. Se ajusta la fórmula a los datos que el pozo ya tiene y luego se extiende hacia adelante para pronosticar \parencite{alolayan2021, rahaman2026}. Funciona bien cuando el pozo tiene muchos meses de datos y baja de forma regular, pero falla en dos situaciones que se juntan en los pozos pequeños.
+
+La primera es el \emph{historial corto}. Un pozo recién abierto tiene pocas semanas de datos, y ajustar una curva con tan pocos puntos da resultados inestables, justo cuando el operador más necesita el pronóstico para decidir. La segunda es el \emph{dato ruidoso}. En la plataforma de captura de datos de campo que da la información de este proyecto, solo 5.6\,\% de los registros diarios desde 2025 (379,868 de 6,796,997) viene de un sensor; el resto lo captura una persona a mano. Entre 19.5\,\% y 30.1\,\% de los días de los pozos tienen aceite, gas y agua en cero a la vez, según la antigüedad del pozo, y no se sabe si son cierres reales, huecos o errores de captura (consulta de solo lectura que hice el 10 de noviembre de 2026).
+
+Por otro lado, desde 2024 existen modelos de IA para pronosticar series de tiempo llamados \emph{modelos fundacionales}. Se entrenaron con millones de series de temas muy distintos y pueden pronosticar series nuevas sin reentrenarlos, lo que en inglés se llama \emph{zero-shot} \parencite{ansari2024chronos, das2024timesfm, ansari2025chronos2}. Para un pozo nuevo parecen buena opción, porque no necesitan muchos datos de ese pozo. Pero la evidencia no es clara. Con datos públicos mensuales de gas de tres regiones de Norteamérica, Chronos-2 y Chronos-Bolt (dos de estos modelos), usados sin reentrenarlos, quedaron peor que un ajuste de Arps \parencite{abraha2026monotone}. En cambio, otro estudio, del que solo pude leer el resumen, reporta que TimesFM redujo hasta 23\,\% el error (medido con la raíz del error cuadrático medio, RMSE) frente a un modelo clásico de aprendizaje automático en horizontes cortos de un yacimiento de Medio Oriente \parencite{centeno2025}.
+
+\subsection*{Lo que debería pasar}
+
+Un operador pequeño, que no tiene ingenieros de yacimientos, debería poder tener unas semanas después de abrir un pozo un pronóstico razonable de su producción, con un margen de error confiable y sin ajustar curvas a mano. Y la decisión de usar IA debería apoyarse en una comparación justa contra el método que ya se usa, hecha con datos como los que el operador de verdad tiene, y no en promesas generales sobre estos modelos.
+
+\subsection*{Lo que no sabemos}
+
+No sabemos si los modelos de IA para pronosticar series de tiempo, usados tal cual o ajustados con datos de pozos, pronostican mejor que las curvas de Arps la producción diaria de pozos petroleros nuevos cuando solo hay semanas de datos y los datos se capturan a mano. Los estudios que encontré usan datos mensuales de reguladores, ajustan cada pozo a toda su vida productiva (algo que no se conoce cuando se pronostica) o analizan un solo pozo o yacimiento \parencite{abraha2026monotone, alolayan2021, centeno2025, rahaman2026}. Tampoco sabemos cuántos días de datos hacen falta para que cada tipo de modelo sea útil, cuánto mejora un modelo si se ajusta con datos de pozos, cómo le afectan los ceros y errores de captura, ni si su margen de error es confiable.
+
+\begin{tcolorbox}[colback=tecnmazul!5, colframe=tecnmazul, title={El problema en una frase}, fonttitle=\bfseries]
+No sabemos si la inteligencia artificial pronostica la producción diaria de pozos petroleros nuevos de Estados Unidos mejor que las curvas de Arps cuando solo hay semanas de datos y los datos se capturan a mano.
+\end{tcolorbox}
+
+La IA puede ayudar con la parte del pronóstico con pocos datos, porque estos modelos ya aprendieron de muchas otras series. El proyecto no propone un modelo nuevo: mide si esa ventaja se cumple en los pozos.
+
+\section{Contextualización}
+
+La contextualización va de lo general a lo particular, como se ve en la Figura~\ref{fig:embudo}: el mundo, México y el lugar donde ocurre el problema. En cada nivel pongo un dato con su fuente y explico qué tiene que ver con el problema.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small, node distance=5mm,
+  caja/.style={draw=tecnmazul, fill=tecnmazul!6, rounded corners, align=center, minimum height=11mm, text width=3.3cm},
+  flecha/.style={-{Stealth}, thick, color=tecnmazul}]
+  \node[caja] (a) {\textbf{Mundo}\\mercado inestable y pronósticos con IA};
+  \node[caja, right=of a] (b) {\textbf{México}\\producción de Pemex a la baja};
+  \node[caja, right=of b] (c) {\textbf{Estados Unidos}\\muchos pozos pequeños};
+  \node[caja, right=of c] (d) {\textbf{Plataforma}\\pozos con datos diarios};
+  \draw[flecha] (a)--(b); \draw[flecha] (b)--(c); \draw[flecha] (c)--(d);
+\end{tikzpicture}
+\caption{La contextualización va de lo general a lo particular. Elaboración propia.}
+\label{fig:embudo}
+\end{figure}
+
+\subsection{El mundo}
+
+La Administración de Información de Energía de Estados Unidos (EIA) calcula que el consumo mundial de combustibles líquidos será 2.3 millones de barriles diarios menor en 2026 que en 2025, y que la producción mundial pasará de 106.5 a 101.9 millones de barriles diarios entre esos años, porque en Medio Oriente se cerró producción (3.2 millones de barriles diarios en promedio en noviembre) \parencite{eia_steo2026}. Dicho de otra forma, el mercado del petróleo cambia rápido. Esto importa para el proyecto porque quien opera un pozo nuevo decide cuánto invertir y cuándo cerrarlo en un entorno que se mueve, y para decidir necesita saber pronto cuánto va a producir.
+
+Al mismo tiempo, en todo el mundo los pronósticos de series de tiempo están cambiando: en lugar de ajustar un modelo para cada serie, se usan modelos de IA ya entrenados con muchas series. Chronos convierte los valores de una serie en algo parecido a un ``idioma'' que un modelo de tipo transformador puede aprender \parencite{ansari2024chronos}, y TimesFM pronostica por bloques de datos \parencite{das2024timesfm}. Chronos-2, la versión más reciente, trabaja con una o varias variables sin reentrenarse, y sus autores reportan los mejores resultados en tres pruebas de comparación \parencite{ansari2025chronos2}. Una de ellas, GIFT-Eval, reúne 23 conjuntos de datos con más de 144,000 series y 177 millones de datos de siete áreas distintas \parencite{aksu2024gifteval}.
+
+En la industria petrolera esto apenas empieza y hay pocos estudios. Además de los que ya mencioné \parencite{abraha2026monotone, centeno2025}, una red neuronal que aprovechó lo aprendido en otra cuenca redujo entre 11\,\% y 47\,\% el error frente a Arps en 4,439 pozos de gas de lutitas de Barnett y 2,172 de Marcellus, con datos mensuales públicos \parencite{alolayan2021}. Otro estudio, de un solo pozo de gas en Bangladesh con datos diarios, encontró que LightGBM (un modelo de aprendizaje automático) supera al ajuste hiperbólico \parencite{rahaman2026}. Ninguno usa datos diarios de muchos pozos capturados a mano, que es lo que tiene este proyecto.
+
+\subsection{México}
+
+En México, la producción de hidrocarburos líquidos de Pemex fue en promedio de 1,635 miles de barriles diarios en 2025, 7.04\,\% menos que los 1,759 de 2024 \parencite{gante2026}. En el mismo reporte, los pozos productores de petróleo bajaron de 3,822 a 3,489 entre el tercer trimestre de 2024 y el mismo trimestre de 2025, una caída de 8.7\,\% \parencite{gante2026}. Si la producción baja y hay menos pozos, pronosticar bien los pozos nuevos pesa más al decidir dónde invertir, que es la misma necesidad de este proyecto.
+
+La situación, sin embargo, es distinta. Pemex opera campos grandes, en buena parte en el mar, mientras que los operadores que generan los datos de este proyecto son muchos y pequeños. Por eso estudio el caso de Estados Unidos, donde existen esos pozos y operadores, y lo que resulte puede servir de referencia para otros países.
+
+\subsection{Estados Unidos y la plataforma de datos}
+
+En 2024 Estados Unidos tenía 918,481 pozos de petróleo y gas produciendo, menos que el máximo de 1,031,161 que tuvo en 2014 \parencite{eia_wells2025}. De ellos, 78\,\% producía 15 barriles de petróleo equivalente por día (BOE/d) o menos, y solo 8\,\% más de 100 BOE/d; el pozo petrolero promedio producía 29 barriles diarios \parencite{eia_wells_faq2025}. Los pozos marginales (15 barriles diarios o menos de petróleo, según la definición del servicio de impuestos de ese país) dieron cerca de 6\,\% de todo el petróleo y gas \parencite{eia_wells_faq2025}. O sea, hay muchísimos pozos pequeños, y sus operadores necesitan pronosticar con pocos recursos.
+
+Al mismo tiempo, en 2025 el país produjo 13.6 millones de barriles diarios de petróleo crudo, un récord anual que creció 3\,\% (350,000 barriles diarios) frente a 2024, con la región del Permian como líder con 48\,\% del total \parencite{eia_prod2026}. Ese récord se logró con menos actividad: hubo 5\,\% menos equipos de perforación y 1\,\% menos pozos perforados, y el precio del WTI (West Texas Intermediate, el crudo de referencia de Estados Unidos) bajó de 77 a 65 dólares por barril \parencite{eia_prod2026}. Los pozos que empezaron a producir en 2025 dieron 2.9 millones de barriles diarios, contra 8.3 millones de los perforados antes \parencite{eia_prod2026}. Los pozos nuevos son una parte importante de la producción, y su comportamiento al inicio importa.
+
+Los datos públicos no ayudan a tiempo. La EIA dice que pasan en promedio de seis a ocho meses desde que un pozo nuevo empieza a producir hasta que su producción aparece en la base de datos, y que algunos estados tardan más de 18 meses \parencite{eia_wells_faq2025}. Además, su informe de pozos por nivel de producción se publicó por última vez con datos de 2024 y la agencia anunció que dejará de actualizarlo desde el 15 de octubre de 2026 \parencite{eia_wells2025}. Y esos datos son mensuales, cuando la operación de un pozo pequeño se registra día con día.
+
+Para el proyecto cuento con autorización para usar los datos de una plataforma de captura de datos de campo para pozos petroleros, cuyo nombre se mantiene en reserva por ahora. En una consulta de solo lectura del 10 de noviembre de 2026, sin extraer información, encontré 37.3 millones de registros diarios de producción de aceite, gas y agua de 26,287 pozos de 701 cuentas de clientes, y 392 de esas cuentas tienen diez o más pozos. De esos pozos, 5,816 (cerca de 22\,\%) tienen menos de un año de historial, y 3,079 cumplen una definición aproximada de pozo nuevo que voy a validar más adelante.
+
+Los tres niveles hablan del mismo tema. El mercado del petróleo cambia rápido en todo el mundo, la producción baja en México y en Estados Unidos hay muchísimos pozos pequeños que necesitan pronósticos tempranos. Mientras tanto, la IA para pronosticar series de tiempo es nueva y casi no se ha probado con datos diarios y ruidosos de pozos nuevos. Estudiarlo ahora tiene sentido porque los modelos son recientes, porque cada decisión sobre un pozo nuevo se toma con poco margen y porque la plataforma ofrece una fuente diaria y de gran tamaño que es poco común.
+
+\section{Justificación}
+
+La justificación se organiza con los cuatro criterios de \textcite{hernandez2018}: conveniencia, relevancia social, implicaciones prácticas y valor teórico o metodológico.
+
+Esta investigación es necesaria porque hoy un operador que quiere pronosticar un pozo nuevo no tiene una comparación que le diga qué método usar. El método tradicional falla justo cuando hay pocos datos, y la IA se ha probado con datos mensuales, ajustados a la vida completa del pozo, donde quedó por debajo de Arps \parencite{abraha2026monotone}. Sin una prueba con datos diarios y con el ruido real de la captura a mano, la decisión de usar o descartar estos modelos se tomaría por intuición o por moda. Y un pronóstico equivocado en las primeras semanas pasa a los presupuestos, a la programación de visitas de campo y a compromisos con inversionistas que después hay que corregir.
+
+Beneficia primero a los operadores pequeños que registran su producción a mano y no tienen un ingeniero de yacimientos que ajuste curvas, porque sabrán desde qué día de datos conviene cada método. Beneficia a los ingenieros de producción y de yacimientos, que tendrán un criterio medido, y no solo la costumbre, para elegir cómo pronosticar un pozo nuevo. Beneficia a quienes investigan IA aplicada a series de tiempo, porque se les da un caso real, con datos ruidosos, de un proceso físico. Y puede beneficiar a la plataforma que da los datos, que podrá decidir con evidencia si ofrece pronósticos a sus clientes.
+
+Los resultados servirán para cuatro decisiones concretas: a partir de cuántos días de datos conviene usar un modelo de IA en vez de Arps; si vale la pena ajustar un modelo con datos de pozos o basta con usarlo tal cual; qué limpieza mínima necesitan los datos capturados a mano antes de pronosticar; y si el margen de error que dan los modelos es lo bastante confiable para apoyar una decisión. Cualquier resultado es útil: si gana la IA, el operador pronosticará antes y con menos trabajo; si gana Arps, se evitará adoptar una técnica costosa sin respaldo.
+
+Aporta una comparación controlada que, según la búsqueda que hice, no existe para este tipo de pozos. Junta en un solo diseño datos diarios, ruido de captura real, varios modelos de IA usados sin reentrenarlos y ajustados con datos de pozos, un modelo entrenado con los propios pozos y métodos estadísticos de referencia, todo separado por días de datos disponibles. En lo metodológico, deja una forma de dividir los pozos y el tiempo que evita trampas, con las métricas definidas antes de experimentar, y el código y los resultados con datos públicos se publicarán para que otros puedan repetirlos. Además es conveniente porque es factible: usa modelos y librerías ya publicados, cuenta con datos autorizados y cabe en el tiempo de la maestría.
+
+\referencias
+
+\end{document}

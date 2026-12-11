@@ -1,0 +1,161 @@
+%% =======================================================
+%% Actividad 3B: Primer avance del anteproyecto
+%% (título, planteamiento del problema y contextualización)
+%%
+%% Compilar desde actividades/: ./compilar.sh act03b
+%% =======================================================
+
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[sinindice]{tecnm}
+\usepackage[T1]{fontenc}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{booktabs,array}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\setlength{\emergencystretch}{3em}
+
+\materia{Seminario de Investigación I}
+\actividad{Actividad 3B - Primer avance del anteproyecto \\[4pt]
+Modelos fundacionales frente a curvas de Arps para pronosticar la producci\'on de pozos petroleros nuevos en Estados Unidos, 2020-2026}
+\profesor{Dr. Virginia Berenice Niebla Zatarain}
+
+\begin{document}
+\portada
+
+%% ---- CONTENIDO ---------------------------------
+
+\section{T\'itulo}
+
+El t\'itulo se redact\'o con la f\'ormula que se vio en clase: \emph{qu\'e} se estudia, \emph{en qui\'en} o en qu\'e, y \emph{d\'onde y cu\'ando}. Se escribieron tres versiones de 20 palabras o menos (el periodo ``2020-2026'' cuenta como una palabra).
+
+\begin{tcolorbox}[colback=gray!6, colframe=tecnmazul, title={Tres versiones del t\'itulo}, fonttitle=\bfseries]
+\textbf{Versi\'on 1, corta (14 palabras):} Pron\'ostico de producci\'on de pozos petroleros nuevos con modelos fundacionales en Estados Unidos, 2020-2026.
+
+\medskip
+\textbf{Versi\'on 2, t\'ecnica (19 palabras):} Modelos fundacionales frente a curvas de Arps para pronosticar la producci\'on de pozos petroleros nuevos en Estados Unidos, 2020-2026.
+
+\medskip
+\textbf{Versi\'on 3, para cualquier lector (19 palabras):} Pron\'ostico de la producci\'on de pozos petroleros nuevos con inteligencia artificial: datos de operadores terrestres de Estados Unidos, 2020-2026.
+\end{tcolorbox}
+
+La versi\'on elegida para este avance es la \textbf{versi\'on 2}, que es la que aparece en la portada. En la Tabla~\ref{tab:formula} se identifican en ella los cuatro elementos de la f\'ormula.
+
+\begin{table}[H]
+\centering
+\caption{Los elementos de la f\'ormula en el t\'itulo elegido.}
+\label{tab:formula}
+\begin{tabular}{@{}l p{10.5cm}@{}}
+\toprule
+\textbf{Elemento} & \textbf{En el t\'itulo} \\
+\midrule
+Qu\'e se estudia & Si los modelos fundacionales de series de tiempo pronostican la producci\'on mejor que las curvas de declinaci\'on de Arps \\
+En qui\'en & Pozos petroleros nuevos, es decir, con historial corto \\
+D\'onde & Estados Unidos \\
+Cu\'ando & 2020-2026 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El t\'itulo anuncia una finalidad de comparaci\'on y evaluaci\'on: el verbo del objetivo ser\'a \emph{evaluar}, que corresponde a entender qu\'e tan bien funciona una t\'ecnica y no a construir un producto nuevo. Por eso el t\'itulo dice ``frente a'' y no promete una soluci\'on. Primero va el problema (pron\'ostico de pozos nuevos) y despu\'es la t\'ecnica, y se evit\'o mencionar a la empresa que provee los datos, que se describe solo como una plataforma de captura de datos de campo. El t\'itulo es provisional y se ajustar\'a si cambia el objetivo.
+
+\section{Planteamiento del problema}
+
+\subsection{Lo que pasa hoy}
+
+Pronosticar cu\'anto producir\'a un pozo es la base de la planeaci\'on operativa, de los presupuestos y de la valuaci\'on de reservas. El m\'etodo m\'as usado es ajustar al historial del pozo una curva de declinaci\'on de Arps (exponencial, hiperb\'olica o arm\'onica) y extrapolarla \parencite{alolayan2021, rahaman2026}. El m\'etodo funciona bien cuando hay muchos meses de datos y la declinaci\'on es regular, pero tiene dos puntos d\'ebiles que se dan juntos en los pozos peque\~nos.
+
+El primero es el \emph{historial corto}. Un pozo reci\'en puesto en producci\'on tiene pocas semanas de datos, y ajustar una curva con tan pocos puntos da resultados inestables justo cuando el operador m\'as necesita un pron\'ostico para decidir. El segundo es el \emph{dato ruidoso}. En la plataforma de captura de datos de campo que provee la informaci\'on de este proyecto, solo 5.6\,\% de los registros diarios desde 2025 (379,868 de 6,796,997) proviene de un sensor; el resto lo captura una persona a mano. Entre 19.5\,\% y 30.1\,\% de los d\'ias de los pozos tienen aceite, gas y agua en cero a la vez, seg\'un la antig\"uedad del pozo, lo que mezcla cierres reales con huecos y errores de captura (consulta de solo lectura del autor, 10 de noviembre de 2026).
+
+Mientras tanto, desde 2024 existen \emph{modelos fundacionales de series de tiempo}, redes neuronales preentrenadas con millones de series de dominios distintos que pronostican series nuevas sin reentrenarse, lo que se llama \emph{zero-shot} \parencite{ansari2024chronos, das2024timesfm, ansari2025chronos2}. En principio son atractivos para un pozo nuevo, porque no necesitan un historial largo de ese pozo. Pero la evidencia disponible es mixta. Con datos p\'ublicos mensuales de gas de tres regiones de Norteam\'erica, Chronos-2 y Chronos-Bolt en modo \emph{zero-shot} quedaron por debajo de un ajuste de Arps \parencite{abraha2026monotone}. En cambio, otro estudio, de acceso limitado al resumen, reporta que TimesFM mejor\'o hasta 23\,\% el error (RMSE) frente a un modelo cl\'asico de aprendizaje autom\'atico en horizontes cortos de un yacimiento de Medio Oriente \parencite{centeno2025}.
+
+\subsection{Lo que deber\'ia pasar}
+
+Un operador peque\~no, sin ingenieros de yacimientos dedicados, deber\'ia poder obtener unas semanas despu\'es de abrir un pozo un pron\'ostico razonable de su producci\'on, con un intervalo de incertidumbre que sea confiable y sin ajustar curvas a mano. Y la decisi\'on de usar inteligencia artificial (IA) para esto deber\'ia apoyarse en una comparaci\'on justa contra el m\'etodo que ya se usa, hecha con datos como los que el operador realmente tiene, y no en promesas generales de los modelos fundacionales.
+
+\subsection{Lo que no sabemos}
+
+No se sabe si los modelos fundacionales de series de tiempo, usados tal cual o con ajuste fino, pronostican mejor que las curvas de Arps la producci\'on diaria de pozos petroleros nuevos cuando el historial es de semanas y los datos los captura una persona. Los estudios encontrados usan datos mensuales de reguladores, normalizan cada pozo a toda su vida productiva (algo que no se conoce al momento de pronosticar) o analizan un solo pozo o yacimiento \parencite{abraha2026monotone, alolayan2021, centeno2025, rahaman2026}. Tampoco se sabe cu\'antos d\'ias de historial hacen falta para que cada tipo de modelo sea \'util, cu\'anto mejora el ajuste fino con datos del dominio, c\'omo se degradan los modelos ante ceros y errores de captura, ni si sus intervalos de predicci\'on est\'an calibrados.
+
+\begin{tcolorbox}[colback=tecnmazul!5, colframe=tecnmazul, title={El problema en una frase}, fonttitle=\bfseries]
+No sabemos si los modelos fundacionales de series de tiempo pronostican la producci\'on diaria de pozos petroleros nuevos de Estados Unidos mejor que las curvas de Arps cuando solo hay semanas de historial y los datos se capturan a mano.
+\end{tcolorbox}
+
+La IA puede ayudar a resolver la parte del pron\'ostico con poco historial, porque los modelos preentrenados aportan informaci\'on aprendida de otras series. El proyecto no propone una arquitectura nueva: mide si esa promesa se cumple en este dominio.
+
+\section{Contextualizaci\'on}
+
+La contextualizaci\'on sigue el orden de la Figura~\ref{fig:embudo}: se parte de lo que ocurre en el mundo con los modelos de pron\'ostico, se pasa a M\'exico y a Estados Unidos y se termina en la fuente de datos concreta del proyecto.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[font=\small, node distance=5mm,
+  caja/.style={draw=tecnmazul, fill=tecnmazul!6, rounded corners, align=center, minimum height=11mm, text width=3.3cm},
+  flecha/.style={-{Stealth}, thick, color=tecnmazul}]
+  \node[caja] (a) {\textbf{Mundo}\\modelos preentrenados de series de tiempo};
+  \node[caja, right=of a] (b) {\textbf{M\'exico}\\producci\'on de Pemex a la baja};
+  \node[caja, right=of b] (c) {\textbf{Estados Unidos}\\918,481 pozos, 78\,\% peque\~nos};
+  \node[caja, right=of c] (d) {\textbf{Plataforma}\\26,287 pozos con datos diarios};
+  \draw[flecha] (a)--(b); \draw[flecha] (b)--(c); \draw[flecha] (c)--(d);
+\end{tikzpicture}
+\caption{La contextualizaci\'on va de lo general a lo particular. Elaboraci\'on propia con las cifras de este documento.}
+\label{fig:embudo}
+\end{figure}
+
+\subsection{El mundo: pron\'osticos con modelos preentrenados}
+
+En todo el mundo, el pron\'ostico de series de tiempo est\'a cambiando de modelos ajustados serie por serie a modelos fundacionales preentrenados. Chronos convierte los valores de una serie en una especie de ``lenguaje'' que un modelo de tipo transformador puede aprender \parencite{ansari2024chronos}, y TimesFM usa un modelo de solo decodificador que pronostica por parches \parencite{das2024timesfm}. La versi\'on m\'as reciente, Chronos-2, maneja series con una o varias variables y con variables explicativas en modo \emph{zero-shot}, y sus autores reportan los mejores resultados en tres bancos de prueba (fev-bench, GIFT-Eval y Chronos Benchmark II) \parencite{ansari2025chronos2}. GIFT-Eval, por su parte, reune 23 conjuntos de datos con m\'as de 144,000 series y 177 millones de puntos de siete dominios para comparar estos modelos \parencite{aksu2024gifteval}.
+
+Esa ola ya lleg\'o a la industria petrolera, pero con pocos estudios. Adem\'as de los ya mencionados \parencite{abraha2026monotone, centeno2025}, una red neuronal con transferencia entre cuencas redujo entre 11\,\% y 47\,\% el error frente a Arps en 4,439 pozos de gas de lutitas de Barnett y 2,172 de Marcellus, con datos mensuales p\'ublicos \parencite{alolayan2021}, y un estudio de un pozo de gas en Bangladesh con datos diarios encontr\'o que LightGBM supera al ajuste hiperb\'olico \parencite{rahaman2026}. Ninguno de ellos usa datos diarios de muchos pozos capturados a mano. La informaci\'on sobre el nivel de la producci\'on mundial de petr\'oleo no se incluy\'o en este avance porque las fuentes consultadas no pudieron leerse completas; se agregar\'a en la siguiente versi\'on.
+
+\subsection{M\'exico: declinaci\'on con menos pozos}
+
+En M\'exico la producci\'on de hidrocarburos l\'iquidos de Pemex promedi\'o 1,635 miles de barriles diarios en 2025, 7.04\,\% menos que los 1,759 de 2024 \parencite{gante2026}. En el mismo reporte, los pozos productores de petr\'oleo bajaron de 3,822 a 3,489 entre el tercer trimestre de 2024 y el mismo trimestre de 2025, una ca\'ida de 8.7\,\% \parencite{gante2026}. Cuando la producci\'on declina y hay menos pozos, tener pron\'osticos confiables de los pozos nuevos pesa m\'as en las decisiones de inversi\'on.
+
+El problema que se estudia aqu\'i es parecido, pero el contexto es otro. Pemex opera campos grandes, en buena parte marinos, mientras que los operadores que generan los datos de este proyecto son muchos y peque\~nos. Por eso la investigaci\'on se ubica en Estados Unidos, donde existe esa poblaci\'on de pozos y de operadores, y los resultados sirven como referencia metodol\'ogica para otros pa\'ises.
+
+\subsection{Estados Unidos: muchos pozos peque\~nos y un r\'ecord de producci\'on}
+
+En 2024 Estados Unidos ten\'ia 918,481 pozos de petr\'oleo y gas en producci\'on, por debajo del m\'aximo de 1,031,161 de 2014 \parencite{eia_wells2025}. De ellos, 78\,\% produc\'ia 15 barriles de petr\'oleo equivalente por d\'ia (BOE/d) o menos, y solo 8\,\% produc\'ia m\'as de 100 BOE/d; el pozo petrolero promedio produjo 29 barriles diarios \parencite{eia_wells_faq2025}. Los pozos marginales, aquellos de 15 barriles diarios o menos de petr\'oleo seg\'un la definici\'on del servicio de impuestos de ese pa\'is, aportaron aproximadamente 6\,\% de la producci\'on de petr\'oleo y gas del pa\'is \parencite{eia_wells_faq2025}. Es decir, hay muchos pozos peque\~nos, y cada operador de ellos necesita pronosticar con pocos recursos.
+
+Al mismo tiempo, la producci\'on nacional de petr\'oleo crudo fue en 2025 de 13.6 millones de barriles diarios, un r\'ecord anual que creci\'o 3\,\% (350,000 b/d) frente a 2024, con el Permian como regi\'on l\'ider, con 48\,\% del total \parencite{eia_prod2026}. Ese r\'ecord se logr\'o con menos actividad: el n\'umero de equipos de perforaci\'on activos fue 5\,\% menor y se perforaron 1\,\% menos pozos que en 2024, con el WTI bajando de 77 a 65 d\'olares por barril \parencite{eia_prod2026}. Los pozos que empezaron a producir en 2025 aportaron 2.9 millones de b/d, frente a 8.3 millones de los perforados antes \parencite{eia_prod2026}; es decir, los pozos nuevos son una parte grande de la oferta y su comportamiento inicial importa.
+
+Los datos p\'ublicos no resuelven el problema a tiempo. La EIA indica que el rezago promedio entre que un pozo nuevo empieza a producir y que su producci\'on aparece en la base de datos es de seis a ocho meses, y que algunos estados tardan m\'as de 18 meses \parencite{eia_wells_faq2025}. Adem\'as, su informe sobre pozos por nivel de producci\'on se public\'o por \'ultima vez con datos de 2024 y la agencia anunci\'o que dejar\'a de actualizarlo a partir del 15 de octubre de 2026 \parencite{eia_wells2025}. Y estos datos son mensuales, mientras que la operaci\'on de un pozo peque\~no se registra d\'ia a d\'ia.
+
+\subsection{La fuente de datos de este proyecto}
+
+El proyecto cuenta con autorizaci\'on para usar datos de una plataforma de captura de datos de campo para pozos petroleros, cuyo nombre se mantiene en reserva por ahora. En una consulta de solo lectura del 10 de noviembre de 2026, sin extraer informaci\'on, se encontraron 37.3 millones de registros diarios de producci\'on de aceite, gas y agua de 26,287 pozos de 701 cuentas de clientes, de las cuales 392 tienen diez o m\'as pozos. De esos pozos, 5,816 (cerca de 22\,\%) tienen menos de un a\~no de historial, y 3,079 cumplen una aproximaci\'on de pozo nuevo que se validar\'a m\'as adelante. En la Tabla~\ref{tab:cifras} se resumen las cifras de contexto.
+
+\begin{table}[H]
+\centering
+\caption{Cifras de contexto y su fuente.}
+\label{tab:cifras}
+\begin{tabular}{@{}p{5.6cm}p{3.6cm}p{5.2cm}@{}}
+\toprule
+\textbf{Dato} & \textbf{Valor} & \textbf{Fuente} \\
+\midrule
+Pozos en producci\'on en EE.\,UU. (2024) & 918,481 & \cite{eia_wells2025} \\
+Pozos de 15 BOE/d o menos (2024) & 78\,\% & \cite{eia_wells_faq2025} \\
+Producci\'on de petr\'oleo crudo de EE.\,UU. (2025) & 13.6 millones de b/d & \cite{eia_prod2026} \\
+Producci\'on de l\'iquidos de Pemex (2025) & 1,635 miles de b/d ($-$7.04\,\%) & \cite{gante2026} \\
+Registros diarios de la plataforma & 37.3 millones & Consulta del autor (10-nov-2026) \\
+Pozos de la plataforma & 26,287 & Consulta del autor (10-nov-2026) \\
+Registros desde 2025 que vienen de un sensor & 5.6\,\% & Consulta del autor (10-nov-2026) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Por qu\'e ahora}
+
+Hay tres razones para estudiar este problema hoy. La primera es que los modelos fundacionales de series de tiempo son recientes \parencite{ansari2024chronos, ansari2025chronos2} y su uso en pozos con datos diarios ruidosos no se ha evaluado. La segunda es que, con precios del crudo m\'as bajos y menos equipos de perforaci\'on, los operadores deben decidir con pocos datos si un pozo nuevo vale la inversi\'on \parencite{eia_prod2026}. La tercera es que los datos p\'ublicos llegan con meses de retraso y su principal informe de pozos por nivel de producci\'on deja de actualizarse \parencite{eia_wells2025}, por lo que una fuente diaria de gran tama\~no es poco com\'un y vale la pena aprovecharla.
+
+\section{Cierre}
+
+Vale la pena investigar este problema hoy porque une una necesidad pr\'actica y una pregunta abierta. La necesidad es que miles de operadores peque\~nos, en un pa\'is con m\'as de 900,000 pozos en producci\'on y 78\,\% de ellos de 15 BOE/d o menos \parencite{eia_wells_faq2025}, toman decisiones con pocas semanas de historial y datos capturados a mano. La pregunta es si una t\'ecnica reciente de IA, que sus autores reportan con los mejores resultados en bancos de prueba generales \parencite{ansari2025chronos2, aksu2024gifteval}, funciona en este caso concreto o si el m\'etodo que usa la industria sigue siendo mejor \parencite{abraha2026monotone}. Cualquiera de las dos respuestas es \'util: si ganan los modelos fundacionales, el operador podr\'a pronosticar antes y con menos trabajo; si gana Arps, se evitar\'a adoptar una t\'ecnica costosa sin respaldo. En ambos casos, el resultado queda documentado con datos reales y con una evaluaci\'on que, seg\'un la b\'usqueda realizada, no se ha hecho para este tipo de pozos.
+
+\referencias
+
+\end{document}
